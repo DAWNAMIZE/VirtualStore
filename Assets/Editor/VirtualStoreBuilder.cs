@@ -407,6 +407,7 @@ public static class VirtualStoreBuilder
                         movie.year = 1978 + random.Next(22);
                         movie.genre = Genres[Mathf.Clamp((int)((z + 12f) / 4.8f), 0, Genres.Length - 1)];
                         movie.baseMaterial = caseObject.GetComponent<MeshRenderer>().sharedMaterial;
+                        movie.posterMaterial = materials.posters[random.Next(materials.posters.Length)];
 
                         Color baseColor = movie.baseMaterial.GetColor("_BaseColor");
                         movie.accent = Color.Lerp(baseColor, Color.white, 0.6f);
@@ -620,6 +621,24 @@ public static class VirtualStoreBuilder
         interaction.viewCamera = camera;
         interaction.hud = hud;
 
+        var inspectPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/ProductInspectUI.prefab");
+        ProductDetailUI detail = null;
+
+        if (inspectPrefab != null)
+        {
+            var inspectInstance = (GameObject)PrefabUtility.InstantiatePrefab(inspectPrefab, player.transform);
+            inspectInstance.name = "ProductInspectUI";
+            detail = inspectInstance.GetComponent<ProductDetailUI>();
+        }
+
+        if (detail == null)
+            detail = player.AddComponent<ProductDetailUI>();
+
+        detail.hud = hud;
+        detail.controller = controller;
+        interaction.detail = detail;
+
+        player.AddComponent<StoreFrontUI>();
         player.AddComponent<StoreAmbience>();
     }
 

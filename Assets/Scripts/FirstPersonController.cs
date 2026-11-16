@@ -47,6 +47,17 @@ public class FirstPersonController : MonoBehaviour
 
     public bool IsCursorLocked => cursorLocked;
 
+    /// <summary>Horizontal speed in metres per second, used to gate hover-to-inspect.</summary>
+    public float PlanarSpeed
+    {
+        get
+        {
+            if (controller == null) return 0f;
+            Vector3 velocity = controller.velocity;
+            return new Vector2(velocity.x, velocity.z).magnitude;
+        }
+    }
+
     void Awake()
     {
         controller = GetComponent<CharacterController>();
@@ -73,10 +84,17 @@ public class FirstPersonController : MonoBehaviour
 
     void Update()
     {
+        ApplyFieldOfView();
+
+        if (ProductDetailUI.IsOpen || StoreFrontUI.BlocksPlayerInput)
+        {
+            smoothedMove = Vector2.zero;
+            return;
+        }
+
         HandleLookInput();
         HandleMovement();
         ApplyHeadBob();
-        ApplyFieldOfView();
     }
 
     /// <summary>

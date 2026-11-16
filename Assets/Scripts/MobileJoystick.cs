@@ -42,6 +42,12 @@ public class MobileJoystick : MonoBehaviour, IPointerDownHandler, IDragHandler, 
     public void OnPointerUp(PointerEventData eventData)
     {
         if (eventData.pointerId != FingerId) return;
+        ResetInput();
+    }
+
+    /// <summary>Clears the stick value, e.g. when a modal panel opens mid-drag.</summary>
+    public void ResetInput()
+    {
         IsDragging = false;
         FingerId = -1;
         Value = Vector2.zero;

@@ -16,6 +16,16 @@ public class VirtualStoreHUD : MonoBehaviour
 
     public MobileJoystick Joystick { get; private set; }
 
+    /// <summary>True while the start overlay is up and world input should be ignored.</summary>
+    public bool BlocksWorldInput
+    {
+        get { return startOverlay != null && startOverlay.activeSelf; }
+    }
+
+    public static Sprite RoundedSprite { get { return GetRoundedSprite(); } }
+    public static Sprite CircleSprite { get { return GetCircleSprite(); } }
+    public static Sprite RingSprite { get { return GetRingSprite(); } }
+
     static Font cachedFont;
 
     public static Font UIFont
@@ -38,14 +48,19 @@ public class VirtualStoreHUD : MonoBehaviour
 
     Canvas canvas;
     RectTransform joystickRoot;
+    GameObject crosshairRoot;
     Image crosshairDot;
     Image crosshairRing;
     CanvasGroup promptGroup;
     Text promptTitle;
     Text promptMeta;
+    Text promptAction;
     CanvasGroup hintGroup;
+    GameObject hintRoot;
+    GameObject brandRoot;
     GameObject startOverlay;
     Text enterText;
+    bool worldHidden;
 
     float promptTargetAlpha;
     float hintTimer = 11f;
@@ -79,8 +94,33 @@ public class VirtualStoreHUD : MonoBehaviour
                 startOverlay.SetActive(false);
         }
 
-        if (joystickRoot != null && !joystickRoot.gameObject.activeSelf && FirstPersonController.AnyTouchPressed)
+        if (joystickRoot != null && !worldHidden && !joystickRoot.gameObject.activeSelf && FirstPersonController.AnyTouchPressed)
             joystickRoot.gameObject.SetActive(true);
+    }
+
+    /// <summary>
+    /// Hides the in-world HUD (crosshair, prompt, hint, brand, joystick) while a
+    /// modal panel is open.
+    /// </summary>
+    public void SetWorldHidden(bool hidden)
+    {
+        worldHidden = hidden;
+
+        if (crosshairRoot != null) crosshairRoot.SetActive(!hidden);
+        if (promptGroup != null) promptGroup.gameObject.SetActive(!hidden);
+        if (hintRoot != null) hintRoot.SetActive(!hidden);
+        if (brandRoot != null) brandRoot.SetActive(!hidden);
+
+        if (hidden)
+        {
+            promptTargetAlpha = 0f;
+            if (Joystick != null) Joystick.ResetInput();
+            if (joystickRoot != null) joystickRoot.gameObject.SetActive(false);
+        }
+        else if (joystickRoot != null)
+        {
+            joystickRoot.gameObject.SetActive(FirstPersonController.TouchCapable);
+        }
     }
 
     /// <summary>Called every frame by the interaction system.</summary>
@@ -100,6 +140,8 @@ public class VirtualStoreHUD : MonoBehaviour
                 crosshairDot.color = Color.Lerp(Color.white, currentAccent, 0.85f);
             if (crosshairRing != null)
                 crosshairRing.color = new Color(currentAccent.r, currentAccent.g, currentAccent.b, 0.9f);
+            if (promptAction != null)
+                promptAction.color = new Color(currentAccent.r, currentAccent.g, currentAccent.b, 0.9f);
         }
         else
         {
@@ -107,6 +149,8 @@ public class VirtualStoreHUD : MonoBehaviour
                 crosshairDot.color = new Color(1f, 1f, 1f, 0.8f);
             if (crosshairRing != null)
                 crosshairRing.color = new Color(1f, 1f, 1f, 0.22f);
+            if (promptAction != null)
+                promptAction.color = new Color(1f, 0.78f, 0.35f, 0.9f);
         }
 
         if (crosshairRing != null)
@@ -145,6 +189,7 @@ public class VirtualStoreHUD : MonoBehaviour
     void BuildCrosshair()
     {
         var root = CreateRect("Crosshair", canvas.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
+        crosshairRoot = root.gameObject;
 
         var ringRt = CreateRect("FocusRing", root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(34f, 34f));
         crosshairRing = ringRt.gameObject.AddComponent<Image>();
@@ -166,7 +211,7 @@ public class VirtualStoreHUD : MonoBehaviour
 
     void BuildPrompt()
     {
-        var panel = CreateRect("FocusPrompt", canvas.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(600f, 104f));
+        var panel = CreateRect("FocusPrompt", canvas.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(620f, 128f));
 
         var background = panel.gameObject.AddComponent<Image>();
         background.sprite = GetRoundedSprite();
@@ -186,17 +231,25 @@ public class VirtualStoreHUD : MonoBehaviour
 
         promptTitle = CreateText(panel, "Title", "", 30, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
         var titleRt = promptTitle.rectTransform;
-        titleRt.anchorMin = new Vector2(0f, 0.4f);
+        titleRt.anchorMin = new Vector2(0f, 0.52f);
         titleRt.anchorMax = new Vector2(1f, 1f);
         titleRt.offsetMin = new Vector2(16f, 0f);
-        titleRt.offsetMax = new Vector2(-16f, -8f);
+        titleRt.offsetMax = new Vector2(-16f, -10f);
 
-        promptMeta = CreateText(panel, "Meta", "", 17, new Color(0.78f, 0.78f, 0.8f, 1f), TextAnchor.MiddleCenter, FontStyle.Normal);
+        promptMeta = CreateText(panel, "Meta", "", 16, new Color(0.78f, 0.78f, 0.8f, 1f), TextAnchor.MiddleCenter, FontStyle.Normal);
         var metaRt = promptMeta.rectTransform;
-        metaRt.anchorMin = new Vector2(0f, 0f);
-        metaRt.anchorMax = new Vector2(1f, 0.42f);
-        metaRt.offsetMin = new Vector2(16f, 8f);
+        metaRt.anchorMin = new Vector2(0f, 0.28f);
+        metaRt.anchorMax = new Vector2(1f, 0.56f);
+        metaRt.offsetMin = new Vector2(16f, 0f);
         metaRt.offsetMax = new Vector2(-16f, 0f);
+
+        promptAction = CreateText(panel, "Action", FirstPersonController.TouchCapable ? "TAP TO VIEW" : "HOLD GAZE OR CLICK TO VIEW", 12,
+            new Color(1f, 0.78f, 0.35f, 0.9f), TextAnchor.MiddleCenter, FontStyle.Bold);
+        var actionRt = promptAction.rectTransform;
+        actionRt.anchorMin = new Vector2(0f, 0f);
+        actionRt.anchorMax = new Vector2(1f, 0.3f);
+        actionRt.offsetMin = new Vector2(16f, 6f);
+        actionRt.offsetMax = new Vector2(-16f, 0f);
     }
 
     void BuildHint()
@@ -207,7 +260,7 @@ public class VirtualStoreHUD : MonoBehaviour
         rt.anchorMax = new Vector2(0.5f, 1f);
         rt.pivot = new Vector2(0.5f, 1f);
         rt.anchoredPosition = new Vector2(0f, -26f);
-        rt.sizeDelta = new Vector2(900f, 34f);
+        rt.sizeDelta = new Vector2(1180f, 34f);
 
         var shadow = hint.gameObject.AddComponent<Shadow>();
         shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
@@ -216,10 +269,11 @@ public class VirtualStoreHUD : MonoBehaviour
         hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
         hintGroup.alpha = 0f;
         hintGroup.blocksRaycasts = false;
+        hintRoot = hint.gameObject;
 
         hint.text = FirstPersonController.TouchCapable
-            ? "LEFT STICK TO MOVE   \u00B7   DRAG TO LOOK"
-            : "WASD / ARROWS TO MOVE   \u00B7   MOUSE TO LOOK   \u00B7   SHIFT TO RUN   \u00B7   ESC TO RELEASE CURSOR";
+            ? "LEFT STICK TO MOVE   \u00B7   DRAG TO LOOK   \u00B7   TAP A CASE TO INSPECT   \u00B7   TAP CART TO CHECK OUT"
+            : "WASD / ARROWS TO MOVE   \u00B7   MOUSE TO LOOK   \u00B7   HOLD GAZE ON A CASE TO INSPECT   \u00B7   C CART   \u00B7   L ACCOUNT";
     }
 
     void BuildBrand()
@@ -231,6 +285,7 @@ public class VirtualStoreHUD : MonoBehaviour
         rt.pivot = new Vector2(0f, 1f);
         rt.anchoredPosition = new Vector2(28f, -24f);
         rt.sizeDelta = new Vector2(520f, 28f);
+        brandRoot = brand.gameObject;
     }
 
     void BuildJoystick()
@@ -375,6 +430,10 @@ public class VirtualStoreHUD : MonoBehaviour
     {
         if (circleSprite != null) return circleSprite;
 
+        // Prefer the authored sprite so prefab-based UI can serialize it.
+        circleSprite = Resources.Load<Sprite>("UI/Circle");
+        if (circleSprite != null) return circleSprite;
+
         const int size = 128;
         var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
         tex.wrapMode = TextureWrapMode.Clamp;
@@ -402,6 +461,9 @@ public class VirtualStoreHUD : MonoBehaviour
 
     static Sprite GetRingSprite()
     {
+        if (ringSprite != null) return ringSprite;
+
+        ringSprite = Resources.Load<Sprite>("UI/Ring");
         if (ringSprite != null) return ringSprite;
 
         const int size = 128;
@@ -432,6 +494,9 @@ public class VirtualStoreHUD : MonoBehaviour
 
     static Sprite GetRoundedSprite()
     {
+        if (roundedSprite != null) return roundedSprite;
+
+        roundedSprite = Resources.Load<Sprite>("UI/Rounded");
         if (roundedSprite != null) return roundedSprite;
 
         const int size = 64;
