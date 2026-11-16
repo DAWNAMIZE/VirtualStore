@@ -124,6 +124,11 @@ public class StoreCartPanel
             owner.OnCartClosed();
     }
 
+    public void BeginCheckout()
+    {
+        OnCheckoutClicked();
+    }
+
     public bool HandleEscape()
     {
         if (step == Step.Checkout)
@@ -237,7 +242,7 @@ public class StoreCartPanel
         if (showNote)
             StoreUITheme.SetTopLeft(summaryNote.rectTransform, 0f, 146f, width, 34f);
 
-        float buttonTop = Mathf.Max(182f, height - 64f);
+        float buttonTop = Mathf.Max(146f, height - 64f);
         StoreUITheme.SetTopLeft(checkoutButton.GetComponent<RectTransform>(), 0f, buttonTop, width, 46f);
         StoreUITheme.SetTopLeft(secureNote.rectTransform, 0f, height - 15f, width, 15f);
     }
@@ -319,7 +324,7 @@ public class StoreCartPanel
             checkoutLabel.text = "CHECKOUT  \u00B7  " + Money(StoreCart.Total);
         }
 
-        summaryNote.gameObject.SetActive(!empty);
+        summaryNote.gameObject.SetActive(!empty && summaryInner.rect.height >= 252f);
         if (!empty)
         {
             summaryNote.text = StoreAccounts.IsSignedIn
@@ -380,7 +385,7 @@ public class StoreCartPanel
         title.rectTransform.anchorMax = new Vector2(1f, 1f);
         title.rectTransform.pivot = new Vector2(0f, 1f);
         title.rectTransform.offsetMin = new Vector2(18f, -46f);
-        title.rectTransform.offsetMax = new Vector2(-170f, -9f);
+        title.rectTransform.offsetMax = new Vector2(-258f, -9f);
 
         var meta = StoreUITheme.MakeText(row, "Meta",
             item.genre + "   \u00B7   " + item.year + "   \u00B7   " + item.catalogue, 11,
@@ -389,14 +394,14 @@ public class StoreCartPanel
         meta.rectTransform.anchorMax = new Vector2(1f, 0f);
         meta.rectTransform.pivot = new Vector2(0f, 0f);
         meta.rectTransform.offsetMin = new Vector2(18f, 8f);
-        meta.rectTransform.offsetMax = new Vector2(-170f, 28f);
+        meta.rectTransform.offsetMax = new Vector2(-258f, 28f);
 
         var price = StoreUITheme.MakeText(row, "Price",
             Money(item.LineTotal), 15, StoreUITheme.AccentSoft, TextAnchor.MiddleRight, FontStyle.Bold);
         price.rectTransform.anchorMin = new Vector2(1f, 0.5f);
         price.rectTransform.anchorMax = new Vector2(1f, 0.5f);
         price.rectTransform.pivot = new Vector2(1f, 0.5f);
-        price.rectTransform.anchoredPosition = new Vector2(-160f, 0f);
+        price.rectTransform.anchoredPosition = new Vector2(-156f, 0f);
         price.rectTransform.sizeDelta = new Vector2(96f, 30f);
 
         var controls = StoreUITheme.MakeRect("Quantity", row);
@@ -409,13 +414,14 @@ public class StoreCartPanel
         string id = item.id;
 
         var minus = StoreUITheme.MakeButton(controls, "Minus", "-", 18,
-            StoreUITheme.ButtonStyle.Ghost, out _);
+            StoreUITheme.ButtonStyle.Ghost, out Text minusLabel);
+        StyleControl(minus, minusLabel);
         PositionControl(minus.GetComponent<RectTransform>(), 0f);
         minus.interactable = item.quantity > 1;
         minus.onClick.AddListener(delegate { StoreCart.ChangeQuantity(id, -1); });
 
         var quantity = StoreUITheme.MakeText(controls, "Count", item.quantity.ToString(),
-            14, StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
+            15, StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
         quantity.rectTransform.anchorMin = new Vector2(0f, 0.5f);
         quantity.rectTransform.anchorMax = new Vector2(0f, 0.5f);
         quantity.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -423,15 +429,31 @@ public class StoreCartPanel
         quantity.rectTransform.sizeDelta = new Vector2(26f, 30f);
 
         var plus = StoreUITheme.MakeButton(controls, "Plus", "+", 18,
-            StoreUITheme.ButtonStyle.Ghost, out _);
+            StoreUITheme.ButtonStyle.Ghost, out Text plusLabel);
+        StyleControl(plus, plusLabel);
         PositionControl(plus.GetComponent<RectTransform>(), 62f);
         plus.interactable = item.quantity < StoreCart.MaxQuantity;
         plus.onClick.AddListener(delegate { StoreCart.ChangeQuantity(id, 1); });
 
         var remove = StoreUITheme.MakeButton(controls, "Remove", "\u00D7", 18,
-            StoreUITheme.ButtonStyle.Link, out _);
+            StoreUITheme.ButtonStyle.Ghost, out Text removeLabel);
+        StyleControl(remove, removeLabel);
         PositionControl(remove.GetComponent<RectTransform>(), 106f);
         remove.onClick.AddListener(delegate { StoreCart.Remove(id); });
+    }
+
+    static void StyleControl(Button button, Text label)
+    {
+        if (label != null)
+        {
+            label.color = StoreUITheme.AccentSoft;
+            label.fontStyle = FontStyle.Bold;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        var image = button.targetGraphic as Image;
+        if (image != null) image.color = new Color(1f, 1f, 1f, 0.13f);
     }
 
     static void PositionControl(RectTransform rect, float x)
@@ -873,7 +895,7 @@ public class StoreCartPanel
 
     void BuildCheckoutView()
     {
-        backToCart = StoreUITheme.MakeButton(checkoutView, "Back", "\u2190  BACK TO CART", 11,
+        backToCart = StoreUITheme.MakeButton(checkoutView, "Back", "BACK TO CART", 11,
             StoreUITheme.ButtonStyle.Link, out _);
         backToCart.onClick.AddListener(delegate { SetStep(Step.Cart); });
 

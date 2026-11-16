@@ -12,7 +12,18 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class StoreFrontUI : MonoBehaviour
 {
-    public static StoreFrontUI Instance { get; private set; }
+    static StoreFrontUI instance;
+
+    public static StoreFrontUI Instance
+    {
+        get
+        {
+            if (instance == null)
+                instance = FindFirstObjectByType<StoreFrontUI>();
+            return instance;
+        }
+        private set { instance = value; }
+    }
 
     /// <summary>True while a store overlay is open and the player should not move or look.</summary>
     public static bool BlocksPlayerInput
@@ -45,6 +56,7 @@ public class StoreFrontUI : MonoBehaviour
     bool modalOpen;
     bool cursorWasLocked;
     bool authReturnToCart;
+    bool pendingCheckout;
     Vector2 lastCanvasSize;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -172,6 +184,7 @@ public class StoreFrontUI : MonoBehaviour
 
         HidePanels();
         modalOpen = false;
+        pendingCheckout = false;
         modalGroup.alpha = 0f;
         modalGroup.blocksRaycasts = false;
         modalGroup.interactable = false;
@@ -198,6 +211,7 @@ public class StoreFrontUI : MonoBehaviour
     {
         if (authReturnToCart)
         {
+            pendingCheckout = false;
             OpenCart();
             return;
         }
@@ -212,15 +226,20 @@ public class StoreFrontUI : MonoBehaviour
 
         if (authReturnToCart)
         {
+            bool checkout = pendingCheckout;
+            pendingCheckout = false;
             OpenCart();
+            if (checkout) cartPanel.BeginCheckout();
             return;
         }
 
+        pendingCheckout = false;
         authPanel.SetMode(StoreAuthPanel.Mode.Profile);
     }
 
     public void OnAuthSignedOut()
     {
+        pendingCheckout = false;
         Toast("SIGNED OUT. YOUR CART IS STILL SAVED.");
     }
 
@@ -236,6 +255,7 @@ public class StoreFrontUI : MonoBehaviour
 
     public void OnCartSignInRequested()
     {
+        pendingCheckout = true;
         OpenAuth(true);
     }
 

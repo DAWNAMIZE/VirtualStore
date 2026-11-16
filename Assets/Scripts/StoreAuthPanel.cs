@@ -149,7 +149,7 @@ public class StoreAuthPanel
 
         float tabTop = 20f;
         float tabHeight = 42f;
-        StoreUITheme.SetTopLeft(tabsRow, 32f, tabTop, width - 64f, tabHeight);
+        StoreUITheme.SetTopLeft(tabsRow, 32f, tabTop, width - 114f, tabHeight);
         RefreshTabs();
 
         float contentTop = mode == Mode.Profile ? 28f : 78f;

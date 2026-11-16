@@ -254,12 +254,12 @@ public class VirtualStoreHUD : MonoBehaviour
 
     void BuildHint()
     {
-        var hint = CreateText(canvas.transform, "Hint", "", 17, new Color(1f, 1f, 1f, 0.92f), TextAnchor.MiddleCenter, FontStyle.Normal);
+        var hint = CreateText(canvas.transform, "Hint", "", 16, new Color(1f, 1f, 1f, 0.92f), TextAnchor.MiddleCenter, FontStyle.Normal);
         var rt = hint.rectTransform;
         rt.anchorMin = new Vector2(0.5f, 1f);
         rt.anchorMax = new Vector2(0.5f, 1f);
         rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, -26f);
+        rt.anchoredPosition = new Vector2(0f, -78f);
         rt.sizeDelta = new Vector2(1180f, 34f);
 
         var shadow = hint.gameObject.AddComponent<Shadow>();
