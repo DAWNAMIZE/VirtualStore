@@ -47,20 +47,28 @@ public class VirtualStoreHUD : MonoBehaviour
     static Sprite roundedSprite;
 
     Canvas canvas;
+    RectTransform canvasRect;
     RectTransform joystickRoot;
     GameObject crosshairRoot;
     Image crosshairDot;
     Image crosshairRing;
     CanvasGroup promptGroup;
+    RectTransform promptRect;
     Text promptTitle;
     Text promptMeta;
     Text promptAction;
     CanvasGroup hintGroup;
+    Text hintText;
     GameObject hintRoot;
+    Text brandText;
     GameObject brandRoot;
     GameObject startOverlay;
+    Text startTitle;
+    Text startSubtitle;
+    Text startControls;
     Text enterText;
     bool worldHidden;
+    Vector2 lastCanvasSize;
 
     float promptTargetAlpha;
     float hintTimer = 11f;
@@ -76,6 +84,13 @@ public class VirtualStoreHUD : MonoBehaviour
 
     void Update()
     {
+        if (canvasRect != null)
+        {
+            Vector2 size = canvasRect.rect.size;
+            if (size.x > 1f && Vector2.Distance(size, lastCanvasSize) > 1f)
+                ApplyResponsiveLayout();
+        }
+
         if (promptGroup != null)
             promptGroup.alpha = Mathf.MoveTowards(promptGroup.alpha, promptTargetAlpha, Time.unscaledDeltaTime * 7f);
 
@@ -173,10 +188,8 @@ public class VirtualStoreHUD : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 20;
 
-        var scaler = canvasGo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1280f, 720f);
-        scaler.matchWidthOrHeight = 0.5f;
+        canvasRect = canvasGo.GetComponent<RectTransform>();
+        StoreUIScale.Apply(canvasGo.GetComponent<CanvasScaler>());
 
         BuildCrosshair();
         BuildPrompt();
@@ -184,6 +197,8 @@ public class VirtualStoreHUD : MonoBehaviour
         BuildBrand();
         BuildJoystick();
         BuildStartOverlay();
+
+        ApplyResponsiveLayout();
     }
 
     void BuildCrosshair()
@@ -212,6 +227,7 @@ public class VirtualStoreHUD : MonoBehaviour
     void BuildPrompt()
     {
         var panel = CreateRect("FocusPrompt", canvas.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 46f), new Vector2(620f, 128f));
+        promptRect = panel;
 
         var background = panel.gameObject.AddComponent<Image>();
         background.sprite = GetRoundedSprite();
@@ -229,22 +245,25 @@ public class VirtualStoreHUD : MonoBehaviour
         accentImage.color = new Color(1f, 0.62f, 0.2f, 0.9f);
         accentImage.raycastTarget = false;
 
-        promptTitle = CreateText(panel, "Title", "", 30, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+        promptTitle = CreateText(panel, "Title", "", 34, Color.white, TextAnchor.MiddleCenter, FontStyle.Bold);
+        promptTitle.resizeTextForBestFit = true;
+        promptTitle.resizeTextMinSize = 20;
+        promptTitle.resizeTextMaxSize = 34;
         var titleRt = promptTitle.rectTransform;
         titleRt.anchorMin = new Vector2(0f, 0.52f);
         titleRt.anchorMax = new Vector2(1f, 1f);
         titleRt.offsetMin = new Vector2(16f, 0f);
         titleRt.offsetMax = new Vector2(-16f, -10f);
 
-        promptMeta = CreateText(panel, "Meta", "", 16, new Color(0.78f, 0.78f, 0.8f, 1f), TextAnchor.MiddleCenter, FontStyle.Normal);
+        promptMeta = CreateText(panel, "Meta", "", 19, new Color(0.9f, 0.9f, 0.92f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
         var metaRt = promptMeta.rectTransform;
         metaRt.anchorMin = new Vector2(0f, 0.28f);
         metaRt.anchorMax = new Vector2(1f, 0.56f);
         metaRt.offsetMin = new Vector2(16f, 0f);
         metaRt.offsetMax = new Vector2(-16f, 0f);
 
-        promptAction = CreateText(panel, "Action", FirstPersonController.TouchCapable ? "TAP TO VIEW" : "HOLD GAZE OR CLICK TO VIEW", 12,
-            new Color(1f, 0.78f, 0.35f, 0.9f), TextAnchor.MiddleCenter, FontStyle.Bold);
+        promptAction = CreateText(panel, "Action", FirstPersonController.TouchCapable ? "TAP TO VIEW" : "HOLD GAZE OR CLICK TO VIEW", 15,
+            new Color(1f, 0.82f, 0.45f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
         var actionRt = promptAction.rectTransform;
         actionRt.anchorMin = new Vector2(0f, 0f);
         actionRt.anchorMax = new Vector2(1f, 0.3f);
@@ -254,17 +273,18 @@ public class VirtualStoreHUD : MonoBehaviour
 
     void BuildHint()
     {
-        var hint = CreateText(canvas.transform, "Hint", "", 16, new Color(1f, 1f, 1f, 0.92f), TextAnchor.MiddleCenter, FontStyle.Normal);
+        var hint = CreateText(canvas.transform, "Hint", "", 19, new Color(1f, 1f, 1f, 0.98f), TextAnchor.MiddleCenter, FontStyle.Bold);
+        hintText = hint;
         var rt = hint.rectTransform;
         rt.anchorMin = new Vector2(0.5f, 1f);
         rt.anchorMax = new Vector2(0.5f, 1f);
         rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, -78f);
-        rt.sizeDelta = new Vector2(1180f, 34f);
+        rt.anchoredPosition = new Vector2(0f, -70f);
+        rt.sizeDelta = new Vector2(1180f, 40f);
 
         var shadow = hint.gameObject.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        shadow.effectDistance = new Vector2(2f, -2f);
 
         hintGroup = hint.gameObject.AddComponent<CanvasGroup>();
         hintGroup.alpha = 0f;
@@ -278,47 +298,49 @@ public class VirtualStoreHUD : MonoBehaviour
 
     void BuildBrand()
     {
-        var brand = CreateText(canvas.transform, "Brand", "NIGHTHAWKS VIDEO  \u00B7  AISLE 03", 16, new Color(1f, 0.85f, 0.6f, 0.4f), TextAnchor.UpperLeft, FontStyle.Bold);
+        var brand = CreateText(canvas.transform, "Brand", "CAMAANSTORES  \u00B7  AISLE 03", 18,
+            new Color(1f, 0.87f, 0.64f, 0.85f), TextAnchor.UpperLeft, FontStyle.Bold);
+        brandText = brand;
         var rt = brand.rectTransform;
         rt.anchorMin = new Vector2(0f, 1f);
         rt.anchorMax = new Vector2(0f, 1f);
         rt.pivot = new Vector2(0f, 1f);
-        rt.anchoredPosition = new Vector2(28f, -24f);
-        rt.sizeDelta = new Vector2(520f, 28f);
+        rt.anchoredPosition = new Vector2(22f, -20f);
+        rt.sizeDelta = new Vector2(620f, 30f);
         brandRoot = brand.gameObject;
     }
 
     void BuildJoystick()
     {
-        joystickRoot = CreateRect("Joystick", canvas.transform, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(180f, 180f), new Vector2(270f, 270f));
+        joystickRoot = CreateRect("Joystick", canvas.transform, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0.5f), new Vector2(170f, 170f), new Vector2(280f, 280f));
 
         var background = joystickRoot.gameObject.AddComponent<Image>();
         background.sprite = GetCircleSprite();
-        background.color = new Color(1f, 1f, 1f, 0.10f);
+        background.color = new Color(1f, 1f, 1f, 0.16f);
         background.raycastTarget = true;
 
-        var outlineRt = CreateRect("Outline", joystickRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(230f, 230f));
+        var outlineRt = CreateRect("Outline", joystickRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(238f, 238f));
         var outline = outlineRt.gameObject.AddComponent<Image>();
         outline.sprite = GetRingSprite();
-        outline.color = new Color(1f, 1f, 1f, 0.22f);
+        outline.color = new Color(1f, 1f, 1f, 0.38f);
         outline.raycastTarget = false;
 
-        var knobRt = CreateRect("Knob", joystickRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(108f, 108f));
+        var knobRt = CreateRect("Knob", joystickRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(116f, 116f));
         var knob = knobRt.gameObject.AddComponent<Image>();
         knob.sprite = GetCircleSprite();
-        knob.color = new Color(1f, 1f, 1f, 0.30f);
+        knob.color = new Color(1f, 1f, 1f, 0.48f);
         knob.raycastTarget = false;
 
-        var innerRt = CreateRect("KnobCore", knobRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(56f, 56f));
+        var innerRt = CreateRect("KnobCore", knobRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60f, 60f));
         var inner = innerRt.gameObject.AddComponent<Image>();
         inner.sprite = GetCircleSprite();
-        inner.color = new Color(1f, 0.85f, 0.6f, 0.35f);
+        inner.color = new Color(1f, 0.87f, 0.64f, 0.6f);
         inner.raycastTarget = false;
 
         Joystick = joystickRoot.gameObject.AddComponent<MobileJoystick>();
         Joystick.background = joystickRoot;
         Joystick.knob = knobRt;
-        Joystick.radius = 92f;
+        Joystick.radius = 96f;
 
         joystickRoot.gameObject.SetActive(FirstPersonController.TouchCapable);
     }
@@ -327,45 +349,152 @@ public class VirtualStoreHUD : MonoBehaviour
     {
         var overlay = CreateRect("StartOverlay", canvas.transform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         var background = overlay.gameObject.AddComponent<Image>();
-        background.color = new Color(0.015f, 0.015f, 0.02f, 0.94f);
+        background.color = new Color(0.012f, 0.012f, 0.016f, 0.96f);
         background.raycastTarget = false;
         startOverlay = overlay.gameObject;
 
-        var title = CreateText(overlay, "Title", "NIGHTHAWKS VIDEO", 62, new Color(1f, 0.78f, 0.38f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
-        var titleRt = title.rectTransform;
-        titleRt.anchorMin = new Vector2(0.5f, 0.5f);
-        titleRt.anchorMax = new Vector2(0.5f, 0.5f);
-        titleRt.pivot = new Vector2(0.5f, 0.5f);
-        titleRt.anchoredPosition = new Vector2(0f, 110f);
-        titleRt.sizeDelta = new Vector2(1100f, 90f);
+        startTitle = CreateText(overlay, "Title", "CAMAANSTORES", 68, new Color(1f, 0.80f, 0.40f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+        startTitle.resizeTextForBestFit = true;
+        startTitle.resizeTextMinSize = 30;
+        startTitle.resizeTextMaxSize = 68;
+        SetOverlayRect(startTitle.rectTransform, 0f, 96f, 1120f);
 
-        var subtitle = CreateText(overlay, "Subtitle", "A  L A T E   N I G H T   V I D E O   S T O R E", 18, new Color(0.85f, 0.85f, 0.9f, 0.75f), TextAnchor.MiddleCenter, FontStyle.Normal);
-        var subRt = subtitle.rectTransform;
-        subRt.anchorMin = new Vector2(0.5f, 0.5f);
-        subRt.anchorMax = new Vector2(0.5f, 0.5f);
-        subRt.pivot = new Vector2(0.5f, 0.5f);
-        subRt.anchoredPosition = new Vector2(0f, 55f);
-        subRt.sizeDelta = new Vector2(1100f, 32f);
+        startSubtitle = CreateText(overlay, "Subtitle", "A  L A T E   N I G H T   V I D E O   S T O R E", 21,
+            new Color(0.92f, 0.92f, 0.96f, 0.95f), TextAnchor.MiddleCenter, FontStyle.Bold);
+        startSubtitle.resizeTextForBestFit = true;
+        startSubtitle.resizeTextMinSize = 12;
+        startSubtitle.resizeTextMaxSize = 21;
+        SetOverlayRect(startSubtitle.rectTransform, 0f, 32f, 1120f);
 
         string controls = FirstPersonController.TouchCapable
             ? "LEFT STICK TO MOVE   \u00B7   DRAG THE RIGHT SIDE TO LOOK"
             : "WASD TO MOVE   \u00B7   MOUSE TO LOOK   \u00B7   SHIFT TO RUN";
 
-        var controlText = CreateText(overlay, "Controls", controls, 20, new Color(1f, 1f, 1f, 0.85f), TextAnchor.MiddleCenter, FontStyle.Normal);
-        var controlRt = controlText.rectTransform;
-        controlRt.anchorMin = new Vector2(0.5f, 0.5f);
-        controlRt.anchorMax = new Vector2(0.5f, 0.5f);
-        controlRt.pivot = new Vector2(0.5f, 0.5f);
-        controlRt.anchoredPosition = new Vector2(0f, -25f);
-        controlRt.sizeDelta = new Vector2(1100f, 32f);
+        startControls = CreateText(overlay, "Controls", controls, 23, new Color(1f, 1f, 1f, 0.95f), TextAnchor.MiddleCenter, FontStyle.Bold);
+        startControls.resizeTextForBestFit = true;
+        startControls.resizeTextMinSize = 13;
+        startControls.resizeTextMaxSize = 23;
+        SetOverlayRect(startControls.rectTransform, 0f, 38f, 1120f);
 
-        enterText = CreateText(overlay, "Enter", FirstPersonController.TouchCapable ? "TAP TO ENTER" : "CLICK TO ENTER", 24, new Color(1f, 0.82f, 0.45f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
-        var enterRt = enterText.rectTransform;
-        enterRt.anchorMin = new Vector2(0.5f, 0.5f);
-        enterRt.anchorMax = new Vector2(0.5f, 0.5f);
-        enterRt.pivot = new Vector2(0.5f, 0.5f);
-        enterRt.anchoredPosition = new Vector2(0f, -120f);
-        enterRt.sizeDelta = new Vector2(1100f, 40f);
+        enterText = CreateText(overlay, "Enter", FirstPersonController.TouchCapable ? "TAP TO ENTER" : "CLICK TO ENTER", 30,
+            new Color(1f, 0.84f, 0.48f, 1f), TextAnchor.MiddleCenter, FontStyle.Bold);
+        enterText.resizeTextForBestFit = true;
+        enterText.resizeTextMinSize = 18;
+        enterText.resizeTextMaxSize = 30;
+        SetOverlayRect(enterText.rectTransform, 0f, 44f, 1120f);
+    }
+
+    static void SetOverlayRect(RectTransform rect, float x, float height, float width)
+    {
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(x, 0f);
+        rect.sizeDelta = new Vector2(width, height);
+    }
+
+    // ---------------------------------------------------------- responsive UI
+
+    /// <summary>
+    /// Reflows the HUD for the current canvas size. Phones get a narrower,
+    /// larger stack; tablets and desktops keep the wide layout.
+    /// </summary>
+    void ApplyResponsiveLayout()
+    {
+        if (canvasRect == null) return;
+
+        Vector2 size = canvasRect.rect.size;
+        if (size.x < 1f || size.y < 1f) return;
+
+        lastCanvasSize = size;
+        bool compact = size.x < 760f;
+
+        if (promptRect != null)
+        {
+            promptRect.sizeDelta = new Vector2(
+                Mathf.Min(660f, Mathf.Max(260f, size.x - 24f)),
+                compact ? 134f : 146f);
+            promptRect.anchoredPosition = new Vector2(0f, compact ? 24f : 46f);
+        }
+
+        if (promptTitle != null)
+        {
+            promptTitle.fontSize = compact ? 26 : 34;
+            promptTitle.resizeTextMinSize = compact ? 17 : 22;
+            promptTitle.resizeTextMaxSize = compact ? 26 : 34;
+        }
+
+        if (promptMeta != null) promptMeta.fontSize = compact ? 17 : 19;
+        if (promptAction != null) promptAction.fontSize = compact ? 14 : 15;
+
+        if (hintText != null)
+        {
+            var hintRt = hintText.rectTransform;
+            hintRt.sizeDelta = new Vector2(Mathf.Max(260f, size.x - 28f), compact ? 74f : 42f);
+            hintRt.anchoredPosition = new Vector2(0f, compact ? -58f : -70f);
+            hintText.fontSize = compact ? 16 : 19;
+        }
+
+        if (brandText != null)
+        {
+            brandText.fontSize = compact ? 14 : 18;
+            brandText.rectTransform.sizeDelta = new Vector2(Mathf.Max(200f, size.x - 40f), 30f);
+            brandText.rectTransform.anchoredPosition = new Vector2(compact ? 14f : 22f, compact ? -14f : -20f);
+        }
+
+        // Centre the start-screen stack so it fits short landscape phones.
+        float titleHeight = Mathf.Min(96f, size.y * 0.26f);
+        float subtitleHeight = compact ? 26f : 32f;
+        float controlsHeight = compact ? 54f : 42f;
+        float enterHeight = compact ? 44f : 48f;
+        float gapTitle = compact ? 6f : 8f;
+        float gapSubtitle = compact ? 18f : 30f;
+        float gapControls = compact ? 14f : 26f;
+
+        float total = titleHeight + gapTitle + subtitleHeight + gapSubtitle +
+                      controlsHeight + gapControls + enterHeight;
+        float top = size.y * 0.5f + total * 0.5f;
+
+        if (startTitle != null)
+        {
+            startTitle.rectTransform.sizeDelta = new Vector2(Mathf.Max(240f, size.x - 28f), titleHeight);
+            startTitle.rectTransform.anchoredPosition = new Vector2(0f, top - titleHeight * 0.5f);
+            startTitle.resizeTextMinSize = compact ? 26 : 34;
+            startTitle.resizeTextMaxSize = compact ? 56 : 68;
+            top -= titleHeight + gapTitle;
+        }
+
+        if (startSubtitle != null)
+        {
+            startSubtitle.rectTransform.sizeDelta = new Vector2(Mathf.Max(240f, size.x - 32f), subtitleHeight);
+            startSubtitle.rectTransform.anchoredPosition = new Vector2(0f, top - subtitleHeight * 0.5f);
+            startSubtitle.resizeTextMinSize = compact ? 11 : 13;
+            startSubtitle.resizeTextMaxSize = compact ? 18 : 21;
+            top -= subtitleHeight + gapSubtitle;
+        }
+
+        if (startControls != null)
+        {
+            startControls.rectTransform.sizeDelta = new Vector2(Mathf.Max(240f, size.x - 32f), controlsHeight);
+            startControls.rectTransform.anchoredPosition = new Vector2(0f, top - controlsHeight * 0.5f);
+            startControls.resizeTextMinSize = compact ? 12 : 14;
+            startControls.resizeTextMaxSize = compact ? 19 : 23;
+            top -= controlsHeight + gapControls;
+        }
+
+        if (enterText != null)
+        {
+            enterText.rectTransform.sizeDelta = new Vector2(Mathf.Max(240f, size.x - 32f), enterHeight);
+            enterText.rectTransform.anchoredPosition = new Vector2(0f, top - enterHeight * 0.5f);
+            enterText.resizeTextMinSize = compact ? 17 : 20;
+            enterText.resizeTextMaxSize = compact ? 26 : 30;
+        }
+
+        if (joystickRoot != null)
+        {
+            joystickRoot.sizeDelta = new Vector2(compact ? 250f : 280f, compact ? 250f : 280f);
+            joystickRoot.anchoredPosition = new Vector2(compact ? 145f : 170f, compact ? 145f : 170f);
+        }
     }
 
     // ------------------------------------------------------------------ helpers

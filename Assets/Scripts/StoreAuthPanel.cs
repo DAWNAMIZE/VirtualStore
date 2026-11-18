@@ -23,7 +23,9 @@ public class StoreAuthPanel
     RectTransform panel;
     RectTransform border;
     RectTransform tabsRow;
+    RectTransform scrollRoot;
     RectTransform content;
+    ScrollRect scroll;
     RectTransform signInView;
     RectTransform registerView;
     RectTransform profileView;
@@ -97,6 +99,9 @@ public class StoreAuthPanel
         RefreshProfile();
         Layout(lastSize);
 
+        if (scroll != null)
+            scroll.verticalNormalizedPosition = 1f;
+
         if (next == Mode.SignIn) Focus(loginEmail);
         else if (next == Mode.Register) Focus(registerName);
         else if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
@@ -136,38 +141,57 @@ public class StoreAuthPanel
         if (panel == null) return;
         if (canvasSize.x < 1f || canvasSize.y < 1f) canvasSize = new Vector2(1280f, 720f);
 
-        bool portrait = canvasSize.x < canvasSize.y * 1.15f;
-        float width = Mathf.Min(canvasSize.x - 42f, portrait ? 640f : 620f);
-        float height = Mathf.Min(canvasSize.y - 38f, 660f);
+        float width = Mathf.Min(canvasSize.x - 24f, 620f);
+        float height = Mathf.Min(canvasSize.y - 24f, 680f);
+        width = Mathf.Max(width, 260f);
+        height = Mathf.Max(height, 300f);
 
         panel.sizeDelta = new Vector2(width, height);
         border.sizeDelta = new Vector2(width + 6f, height + 6f);
         StoreUITheme.Center(panel);
         StoreUITheme.Center(border);
 
-        StoreUITheme.SetTopLeft(closeRect, width - 58f, 14f, 42f, 42f);
+        StoreUITheme.SetTopLeft(closeRect, width - 60f, 12f, 46f, 46f);
 
-        float tabTop = 20f;
-        float tabHeight = 42f;
-        StoreUITheme.SetTopLeft(tabsRow, 32f, tabTop, width - 114f, tabHeight);
+        float tabTop = 16f;
+        float tabHeight = 48f;
+        StoreUITheme.SetTopLeft(tabsRow, 26f, tabTop, width - 100f, tabHeight);
         RefreshTabs();
 
-        float contentTop = mode == Mode.Profile ? 28f : 78f;
-        float contentHeight = height - contentTop - 22f;
-        float contentWidth = width - 64f;
-        StoreUITheme.SetTopLeft(content, 32f, contentTop, contentWidth, contentHeight);
+        float contentTop = mode == Mode.Profile ? 22f : 76f;
+        float availableHeight = Mathf.Max(80f, height - contentTop - 18f);
+        float contentWidth = width - 52f;
+        float neededHeight = GetContentHeight(mode);
 
-        float scale = Mathf.Min(1f, contentHeight / 522f);
-        SetViewScale(signInView, contentWidth, contentHeight, scale);
-        SetViewScale(registerView, contentWidth, contentHeight, scale);
-        SetViewScale(profileView, contentWidth, contentHeight, scale);
+        StoreUITheme.SetTopLeft(scrollRoot, 26f, contentTop, contentWidth, availableHeight);
+
+        float contentHeight = Mathf.Max(availableHeight, neededHeight);
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = new Vector2(0f, contentHeight);
+
+        SetViewSize(signInView, contentWidth, neededHeight);
+        SetViewSize(registerView, contentWidth, neededHeight);
+        SetViewSize(profileView, contentWidth, neededHeight);
 
         LayoutSignIn(contentWidth);
         LayoutRegister(contentWidth);
         LayoutProfile(contentWidth);
+
+        if (scroll != null)
+            scroll.vertical = contentHeight > availableHeight + 0.5f;
     }
 
-    static void SetViewScale(RectTransform view, float width, float height, float scale)
+    static float GetContentHeight(Mode mode)
+    {
+        if (mode == Mode.Register) return 592f;
+        if (mode == Mode.Profile) return 460f;
+        return 458f;
+    }
+
+    static void SetViewSize(RectTransform view, float width, float height)
     {
         if (view == null) return;
         view.anchorMin = new Vector2(0f, 1f);
@@ -175,50 +199,50 @@ public class StoreAuthPanel
         view.pivot = new Vector2(0f, 1f);
         view.anchoredPosition = Vector2.zero;
         view.sizeDelta = new Vector2(width, height);
-        view.localScale = new Vector3(scale, scale, 1f);
+        view.localScale = Vector3.one;
     }
 
     void LayoutSignIn(float width)
     {
         if (signInView == null) return;
 
-        StoreUITheme.SetTopLeft(titleSignIn.rectTransform, 0f, 0f, width, 34f);
-        StoreUITheme.SetTopLeft(subtitleSignIn.rectTransform, 0f, 38f, width, 22f);
+        StoreUITheme.SetTopLeft(titleSignIn.rectTransform, 0f, 0f, width, 42f);
+        StoreUITheme.SetTopLeft(subtitleSignIn.rectTransform, 0f, 46f, width, 40f);
 
-        StoreUITheme.SetTopLeft(labelLoginEmail.rectTransform, 0f, 78f, width, 16f);
-        StoreUITheme.SetTopLeft(loginEmail.GetComponent<RectTransform>(), 0f, 96f, width, 48f);
+        StoreUITheme.SetTopLeft(labelLoginEmail.rectTransform, 0f, 88f, width, 20f);
+        StoreUITheme.SetTopLeft(loginEmail.GetComponent<RectTransform>(), 0f, 110f, width, 54f);
 
-        StoreUITheme.SetTopLeft(labelLoginPassword.rectTransform, 0f, 158f, width, 16f);
-        StoreUITheme.SetTopLeft(loginPassword.GetComponent<RectTransform>(), 0f, 176f, width, 48f);
+        StoreUITheme.SetTopLeft(labelLoginPassword.rectTransform, 0f, 178f, width, 20f);
+        StoreUITheme.SetTopLeft(loginPassword.GetComponent<RectTransform>(), 0f, 200f, width, 54f);
 
-        StoreUITheme.SetTopLeft(loginError.rectTransform, 0f, 234f, width, 38f);
-        StoreUITheme.SetTopLeft(loginSubmit.GetComponent<RectTransform>(), 0f, 276f, width, 50f);
-        StoreUITheme.SetTopLeft(loginSwitch.GetComponent<RectTransform>(), 0f, 338f, width, 34f);
-        StoreUITheme.SetTopLeft(loginNote.rectTransform, 0f, 374f, width, 20f);
+        StoreUITheme.SetTopLeft(loginError.rectTransform, 0f, 264f, width, 42f);
+        StoreUITheme.SetTopLeft(loginSubmit.GetComponent<RectTransform>(), 0f, 310f, width, 56f);
+        StoreUITheme.SetTopLeft(loginSwitch.GetComponent<RectTransform>(), 0f, 378f, width, 40f);
+        StoreUITheme.SetTopLeft(loginNote.rectTransform, 0f, 424f, width, 24f);
     }
 
     void LayoutRegister(float width)
     {
         if (registerView == null) return;
 
-        StoreUITheme.SetTopLeft(titleRegister.rectTransform, 0f, 0f, width, 34f);
-        StoreUITheme.SetTopLeft(subtitleRegister.rectTransform, 0f, 38f, width, 22f);
+        StoreUITheme.SetTopLeft(titleRegister.rectTransform, 0f, 0f, width, 42f);
+        StoreUITheme.SetTopLeft(subtitleRegister.rectTransform, 0f, 46f, width, 40f);
 
-        StoreUITheme.SetTopLeft(labelRegisterName.rectTransform, 0f, 72f, width, 16f);
-        StoreUITheme.SetTopLeft(registerName.GetComponent<RectTransform>(), 0f, 90f, width, 46f);
+        StoreUITheme.SetTopLeft(labelRegisterName.rectTransform, 0f, 92f, width, 20f);
+        StoreUITheme.SetTopLeft(registerName.GetComponent<RectTransform>(), 0f, 114f, width, 52f);
 
-        StoreUITheme.SetTopLeft(labelRegisterEmail.rectTransform, 0f, 144f, width, 16f);
-        StoreUITheme.SetTopLeft(registerEmail.GetComponent<RectTransform>(), 0f, 162f, width, 46f);
+        StoreUITheme.SetTopLeft(labelRegisterEmail.rectTransform, 0f, 176f, width, 20f);
+        StoreUITheme.SetTopLeft(registerEmail.GetComponent<RectTransform>(), 0f, 198f, width, 52f);
 
-        StoreUITheme.SetTopLeft(labelRegisterPassword.rectTransform, 0f, 216f, width, 16f);
-        StoreUITheme.SetTopLeft(registerPassword.GetComponent<RectTransform>(), 0f, 234f, width, 46f);
+        StoreUITheme.SetTopLeft(labelRegisterPassword.rectTransform, 0f, 260f, width, 20f);
+        StoreUITheme.SetTopLeft(registerPassword.GetComponent<RectTransform>(), 0f, 282f, width, 52f);
 
-        StoreUITheme.SetTopLeft(labelRegisterConfirm.rectTransform, 0f, 288f, width, 16f);
-        StoreUITheme.SetTopLeft(registerConfirm.GetComponent<RectTransform>(), 0f, 306f, width, 46f);
+        StoreUITheme.SetTopLeft(labelRegisterConfirm.rectTransform, 0f, 344f, width, 20f);
+        StoreUITheme.SetTopLeft(registerConfirm.GetComponent<RectTransform>(), 0f, 366f, width, 52f);
 
-        StoreUITheme.SetTopLeft(registerError.rectTransform, 0f, 360f, width, 38f);
-        StoreUITheme.SetTopLeft(registerSubmit.GetComponent<RectTransform>(), 0f, 402f, width, 50f);
-        StoreUITheme.SetTopLeft(registerSwitch.GetComponent<RectTransform>(), 0f, 466f, width, 34f);
+        StoreUITheme.SetTopLeft(registerError.rectTransform, 0f, 428f, width, 42f);
+        StoreUITheme.SetTopLeft(registerSubmit.GetComponent<RectTransform>(), 0f, 474f, width, 56f);
+        StoreUITheme.SetTopLeft(registerSwitch.GetComponent<RectTransform>(), 0f, 542f, width, 40f);
     }
 
     void LayoutProfile(float width)
@@ -226,28 +250,28 @@ public class StoreAuthPanel
         if (profileView == null) return;
 
         float center = width * 0.5f;
-        StoreUITheme.SetTopLeft(titleProfile.rectTransform, 0f, 0f, width, 36f);
+        StoreUITheme.SetTopLeft(titleProfile.rectTransform, 0f, 0f, width, 44f);
 
-        StoreUITheme.SetTopLeft(profileAvatarRing, center - 44f, 46f, 88f, 88f);
-        StoreUITheme.SetTopLeft(profileAvatar.rectTransform, center - 38f, 52f, 76f, 76f);
+        StoreUITheme.SetTopLeft(profileAvatarRing, center - 48f, 54f, 96f, 96f);
+        StoreUITheme.SetTopLeft(profileAvatar.rectTransform, center - 41f, 61f, 82f, 82f);
         profileInitial.rectTransform.anchorMin = Vector2.zero;
         profileInitial.rectTransform.anchorMax = Vector2.one;
         profileInitial.rectTransform.offsetMin = Vector2.zero;
         profileInitial.rectTransform.offsetMax = Vector2.zero;
 
-        StoreUITheme.SetTopLeft(profileName.rectTransform, 0f, 146f, width, 30f);
-        StoreUITheme.SetTopLeft(profileEmail.rectTransform, 0f, 178f, width, 22f);
-        StoreUITheme.SetTopLeft(profileJoined.rectTransform, 0f, 200f, width, 18f);
+        StoreUITheme.SetTopLeft(profileName.rectTransform, 0f, 164f, width, 34f);
+        StoreUITheme.SetTopLeft(profileEmail.rectTransform, 0f, 200f, width, 26f);
+        StoreUITheme.SetTopLeft(profileJoined.rectTransform, 0f, 226f, width, 22f);
 
-        StoreUITheme.SetTopLeft(profileOrders.rectTransform, 0f, 226f, width, 20f);
-        StoreUITheme.SetTopLeft(profileLastOrder.rectTransform, 0f, 248f, width, 20f);
+        StoreUITheme.SetTopLeft(profileOrders.rectTransform, 0f, 256f, width, 24f);
+        StoreUITheme.SetTopLeft(profileLastOrder.rectTransform, 0f, 282f, width, 24f);
 
-        StoreUITheme.SetTopLeft(profileDivider, 0f, 280f, width, 1.5f);
+        StoreUITheme.SetTopLeft(profileDivider, 0f, 318f, width, 2f);
 
-        float buttonWidth = Mathf.Min(360f, width);
+        float buttonWidth = Mathf.Min(380f, width);
         float x = (width - buttonWidth) * 0.5f;
-        StoreUITheme.SetTopLeft(profileCart.GetComponent<RectTransform>(), x, 298f, buttonWidth, 48f);
-        StoreUITheme.SetTopLeft(profileSignOut.GetComponent<RectTransform>(), x, 354f, buttonWidth, 38f);
+        StoreUITheme.SetTopLeft(profileCart.GetComponent<RectTransform>(), x, 338f, buttonWidth, 56f);
+        StoreUITheme.SetTopLeft(profileSignOut.GetComponent<RectTransform>(), x, 404f, buttonWidth, 44f);
     }
 
     // ------------------------------------------------------------------ build
@@ -284,7 +308,33 @@ public class StoreAuthPanel
         BuildClose();
         BuildTabs();
 
-        content = StoreUITheme.MakeRect("Content", panel);
+        scrollRoot = StoreUITheme.MakeRect("ContentScroll", panel);
+        var scrollHit = scrollRoot.gameObject.AddComponent<Image>();
+        scrollHit.color = new Color(0f, 0f, 0f, 0.001f);
+        scrollHit.raycastTarget = true;
+
+        scroll = scrollRoot.gameObject.AddComponent<ScrollRect>();
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.inertia = true;
+        scroll.decelerationRate = 0.12f;
+        scroll.scrollSensitivity = 30f;
+
+        var viewport = StoreUITheme.MakeRect("Viewport", scrollRoot);
+        StoreUITheme.Stretch(viewport);
+        viewport.gameObject.AddComponent<RectMask2D>();
+
+        content = StoreUITheme.MakeRect("Content", viewport);
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = Vector2.zero;
+
+        scroll.viewport = viewport;
+        scroll.content = content;
+
         BuildSignIn();
         BuildRegister();
         BuildProfile();
@@ -318,8 +368,8 @@ public class StoreAuthPanel
         button.colors = colors;
         button.onClick.AddListener(owner.OnAuthClosed);
 
-        var glyph = StoreUITheme.MakeText(closeRect, "Glyph", "\u00D7", 30,
-            new Color(1f, 0.88f, 0.68f, 0.95f), TextAnchor.MiddleCenter, FontStyle.Normal);
+        var glyph = StoreUITheme.MakeText(closeRect, "Glyph", "\u00D7", 34,
+            new Color(1f, 0.88f, 0.68f, 0.95f), TextAnchor.MiddleCenter, FontStyle.Bold);
         StoreUITheme.Stretch(glyph.rectTransform);
         glyph.rectTransform.offsetMin = new Vector2(0f, 2f);
         glyph.rectTransform.offsetMax = Vector2.zero;
@@ -329,12 +379,12 @@ public class StoreAuthPanel
     {
         tabsRow = StoreUITheme.MakeRect("Tabs", panel);
 
-        signInTab = StoreUITheme.MakeButton(tabsRow, "SignInTab", "SIGN IN", 14,
+        signInTab = StoreUITheme.MakeButton(tabsRow, "SignInTab", "SIGN IN", 16,
             StoreUITheme.ButtonStyle.Ghost, out signInTabText);
         signInTabImage = signInTab.GetComponent<Image>();
         signInTab.onClick.AddListener(delegate { SetMode(Mode.SignIn); });
 
-        registerTab = StoreUITheme.MakeButton(tabsRow, "RegisterTab", "CREATE ACCOUNT", 14,
+        registerTab = StoreUITheme.MakeButton(tabsRow, "RegisterTab", "CREATE ACCOUNT", 16,
             StoreUITheme.ButtonStyle.Ghost, out registerTabText);
         registerTabImage = registerTab.GetComponent<Image>();
         registerTab.onClick.AddListener(delegate { SetMode(Mode.Register); });
@@ -351,8 +401,8 @@ public class StoreAuthPanel
         var tabRect = tabsRow;
         float gap = 8f;
         float half = (tabRect.sizeDelta.x - gap) * 0.5f;
-        StoreUITheme.SetTopLeft(signInTab.GetComponent<RectTransform>(), 0f, 0f, half, 42f);
-        StoreUITheme.SetTopLeft(registerTab.GetComponent<RectTransform>(), half + gap, 0f, half, 42f);
+        StoreUITheme.SetTopLeft(signInTab.GetComponent<RectTransform>(), 0f, 0f, half, 48f);
+        StoreUITheme.SetTopLeft(registerTab.GetComponent<RectTransform>(), half + gap, 0f, half, 48f);
     }
 
     void BuildSignIn()
@@ -362,8 +412,8 @@ public class StoreAuthPanel
         titleSignIn = StoreUITheme.MakeText(signInView, "Title", "WELCOME BACK", 28,
             StoreUITheme.TextPrimary, TextAnchor.UpperLeft, FontStyle.Bold);
         subtitleSignIn = StoreUITheme.MakeText(signInView, "Subtitle",
-            "SIGN IN SO YOUR CART CAN FOLLOW YOU TO CHECKOUT.", 12,
-            StoreUITheme.TextMuted, TextAnchor.UpperLeft, FontStyle.Normal);
+            "SIGN IN SO YOUR CART CAN FOLLOW YOU TO CHECKOUT.", 13,
+            StoreUITheme.TextMuted, TextAnchor.UpperLeft, FontStyle.Bold);
 
         labelLoginEmail = MakeFieldLabel(signInView, "EmailLabel", "EMAIL");
         loginEmail = StoreUITheme.MakeInput(signInView, "Email", "you@example.com", false, 80);
@@ -373,18 +423,18 @@ public class StoreAuthPanel
         loginPassword = StoreUITheme.MakeInput(signInView, "Password", "Your password", true, 64);
 
         loginError = MakeError(signInView, "LoginError");
-        loginSubmit = StoreUITheme.MakeButton(signInView, "SignInButton", "SIGN IN", 15,
+        loginSubmit = StoreUITheme.MakeButton(signInView, "SignInButton", "SIGN IN", 17,
             StoreUITheme.ButtonStyle.Accent, out _);
         loginSubmit.onClick.AddListener(SubmitSignIn);
 
         loginSwitch = StoreUITheme.MakeButton(signInView, "SwitchToRegister",
-            "NEW HERE?   CREATE AN ACCOUNT", 12,
+            "NEW HERE?   CREATE AN ACCOUNT", 14,
             StoreUITheme.ButtonStyle.Link, out _);
         loginSwitch.onClick.AddListener(delegate { SetMode(Mode.Register); });
 
         loginNote = StoreUITheme.MakeText(signInView, "Note",
-            "ACCOUNTS AND CART ARE STORED ON THIS DEVICE.", 10,
-            StoreUITheme.TextFaint, TextAnchor.MiddleCenter, FontStyle.Normal);
+            "ACCOUNTS AND CART ARE STORED ON THIS DEVICE.", 12,
+            StoreUITheme.TextFaint, TextAnchor.MiddleCenter, FontStyle.Bold);
 
         loginPassword.onEndEdit.AddListener(delegate
         {
@@ -399,8 +449,8 @@ public class StoreAuthPanel
         titleRegister = StoreUITheme.MakeText(registerView, "Title", "CREATE ACCOUNT", 28,
             StoreUITheme.TextPrimary, TextAnchor.UpperLeft, FontStyle.Bold);
         subtitleRegister = StoreUITheme.MakeText(registerView, "Subtitle",
-            "ONE ACCOUNT FOR EVERY LATE-NIGHT RENTAL.", 12,
-            StoreUITheme.TextMuted, TextAnchor.UpperLeft, FontStyle.Normal);
+            "ONE ACCOUNT FOR EVERY LATE-NIGHT RENTAL.", 13,
+            StoreUITheme.TextMuted, TextAnchor.UpperLeft, FontStyle.Bold);
 
         labelRegisterName = MakeFieldLabel(registerView, "NameLabel", "DISPLAY NAME");
         registerName = StoreUITheme.MakeInput(registerView, "Name", "What should we call you?", false, 24);
@@ -416,12 +466,12 @@ public class StoreAuthPanel
         registerConfirm = StoreUITheme.MakeInput(registerView, "Confirm", "Type it again", true, 64);
 
         registerError = MakeError(registerView, "RegisterError");
-        registerSubmit = StoreUITheme.MakeButton(registerView, "RegisterButton", "CREATE ACCOUNT", 15,
+        registerSubmit = StoreUITheme.MakeButton(registerView, "RegisterButton", "CREATE ACCOUNT", 17,
             StoreUITheme.ButtonStyle.Accent, out _);
         registerSubmit.onClick.AddListener(SubmitRegister);
 
         registerSwitch = StoreUITheme.MakeButton(registerView, "SwitchToSignIn",
-            "ALREADY HAVE AN ACCOUNT?   SIGN IN", 12,
+            "ALREADY HAVE AN ACCOUNT?   SIGN IN", 14,
             StoreUITheme.ButtonStyle.Link, out _);
         registerSwitch.onClick.AddListener(delegate { SetMode(Mode.SignIn); });
 
@@ -435,7 +485,7 @@ public class StoreAuthPanel
     {
         profileView = StoreUITheme.MakeRect("Profile", content);
 
-        titleProfile = StoreUITheme.MakeText(profileView, "Title", "MY ACCOUNT", 26,
+        titleProfile = StoreUITheme.MakeText(profileView, "Title", "MY ACCOUNT", 28,
             StoreUITheme.TextPrimary, TextAnchor.UpperCenter, FontStyle.Bold);
 
         profileAvatarRing = StoreUITheme.MakeRect("AvatarRing", profileView);
@@ -455,26 +505,26 @@ public class StoreAuthPanel
 
         profileName = StoreUITheme.MakeText(profileView, "Name", "", 24,
             StoreUITheme.TextPrimary, TextAnchor.UpperCenter, FontStyle.Bold);
-        profileEmail = StoreUITheme.MakeText(profileView, "Email", "", 14,
-            StoreUITheme.TextMuted, TextAnchor.UpperCenter, FontStyle.Normal);
-        profileJoined = StoreUITheme.MakeText(profileView, "Joined", "", 10,
+        profileEmail = StoreUITheme.MakeText(profileView, "Email", "", 15,
+            StoreUITheme.TextMuted, TextAnchor.UpperCenter, FontStyle.Bold);
+        profileJoined = StoreUITheme.MakeText(profileView, "Joined", "", 12,
             StoreUITheme.TextFaint, TextAnchor.UpperCenter, FontStyle.Bold);
 
-        profileOrders = StoreUITheme.MakeText(profileView, "Orders", "", 13,
+        profileOrders = StoreUITheme.MakeText(profileView, "Orders", "", 14,
             StoreUITheme.AccentSoft, TextAnchor.UpperCenter, FontStyle.Bold);
-        profileLastOrder = StoreUITheme.MakeText(profileView, "LastOrder", "", 11,
-            StoreUITheme.TextMuted, TextAnchor.UpperCenter, FontStyle.Normal);
+        profileLastOrder = StoreUITheme.MakeText(profileView, "LastOrder", "", 13,
+            StoreUITheme.TextMuted, TextAnchor.UpperCenter, FontStyle.Bold);
 
         profileDivider = StoreUITheme.MakeRect("Divider", profileView);
         var dividerImage = profileDivider.gameObject.AddComponent<Image>();
         dividerImage.color = new Color(1f, 1f, 1f, 0.12f);
         dividerImage.raycastTarget = false;
 
-        profileCart = StoreUITheme.MakeButton(profileView, "ViewCart", "VIEW CART", 14,
+        profileCart = StoreUITheme.MakeButton(profileView, "ViewCart", "VIEW CART", 16,
             StoreUITheme.ButtonStyle.Accent, out _);
         profileCart.onClick.AddListener(owner.OnAuthViewCart);
 
-        profileSignOut = StoreUITheme.MakeButton(profileView, "SignOut", "SIGN OUT", 13,
+        profileSignOut = StoreUITheme.MakeButton(profileView, "SignOut", "SIGN OUT", 15,
             StoreUITheme.ButtonStyle.Ghost, out _);
         profileSignOut.onClick.AddListener(SignOut);
     }
@@ -538,14 +588,14 @@ public class StoreAuthPanel
 
     static Text MakeFieldLabel(Transform parent, string name, string content)
     {
-        return StoreUITheme.MakeText(parent, name, content, 10,
+        return StoreUITheme.MakeText(parent, name, content, 12,
             StoreUITheme.TextFaint, TextAnchor.MiddleLeft, FontStyle.Bold);
     }
 
     static Text MakeError(Transform parent, string name)
     {
-        var label = StoreUITheme.MakeText(parent, name, "", 12,
-            StoreUITheme.Danger, TextAnchor.MiddleLeft, FontStyle.Normal);
+        var label = StoreUITheme.MakeText(parent, name, "", 14,
+            StoreUITheme.Danger, TextAnchor.MiddleLeft, FontStyle.Bold);
         label.gameObject.SetActive(false);
         return label;
     }

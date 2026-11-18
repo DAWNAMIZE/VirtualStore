@@ -9,16 +9,32 @@ using UnityEngine.UI;
 public static class StoreUITheme
 {
     public static readonly Color Accent = new Color(1f, 0.78f, 0.35f, 1f);
-    public static readonly Color AccentSoft = new Color(1f, 0.86f, 0.6f, 1f);
+    public static readonly Color AccentSoft = new Color(1f, 0.88f, 0.66f, 1f);
     public static readonly Color AccentInk = new Color(0.10f, 0.075f, 0.035f, 1f);
-    public static readonly Color TextPrimary = new Color(0.96f, 0.95f, 0.93f, 1f);
-    public static readonly Color TextMuted = new Color(1f, 1f, 1f, 0.55f);
-    public static readonly Color TextFaint = new Color(1f, 1f, 1f, 0.36f);
-    public static readonly Color Danger = new Color(1f, 0.48f, 0.40f, 1f);
-    public static readonly Color Success = new Color(0.60f, 0.94f, 0.70f, 1f);
-    public static readonly Color Panel = new Color(0.055f, 0.050f, 0.055f, 0.99f);
-    public static readonly Color Field = new Color(1f, 1f, 1f, 0.065f);
-    public static readonly Color Row = new Color(1f, 1f, 1f, 0.045f);
+    public static readonly Color TextPrimary = new Color(0.99f, 0.98f, 0.96f, 1f);
+    public static readonly Color TextMuted = new Color(1f, 1f, 1f, 0.80f);
+    public static readonly Color TextFaint = new Color(1f, 1f, 1f, 0.64f);
+    public static readonly Color Danger = new Color(1f, 0.55f, 0.48f, 1f);
+    public static readonly Color Success = new Color(0.64f, 0.97f, 0.74f, 1f);
+    public static readonly Color Panel = new Color(0.035f, 0.032f, 0.036f, 0.995f);
+    public static readonly Color Field = new Color(1f, 1f, 1f, 0.10f);
+    public static readonly Color Row = new Color(1f, 1f, 1f, 0.075f);
+
+    /// <summary>
+    /// Makes small design-time font sizes readable on phones and TVs. The
+    /// layouts are authored for a 1280x720 canvas, so the tiniest labels get
+    /// the biggest proportional lift.
+    /// </summary>
+    public static int ReadableSize(int designSize)
+    {
+        if (designSize <= 10) return designSize + 4;
+        if (designSize <= 12) return designSize + 3;
+        if (designSize <= 16) return designSize + 2;
+        if (designSize <= 20) return designSize + 3;
+        if (designSize <= 28) return designSize + 3;
+        if (designSize <= 34) return designSize + 2;
+        return designSize + 4;
+    }
 
     public enum ButtonStyle
     {
@@ -71,10 +87,11 @@ public static class StoreUITheme
         var text = go.AddComponent<Text>();
         text.font = VirtualStoreHUD.UIFont;
         text.text = content;
-        text.fontSize = size;
+        text.fontSize = ReadableSize(size);
         text.color = color;
         text.alignment = anchor;
         text.fontStyle = style;
+        text.lineSpacing = 1.1f;
         text.raycastTarget = false;
         text.supportRichText = false;
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -118,17 +135,21 @@ public static class StoreUITheme
                 normal = Color.white;
                 break;
             default:
-                background.color = new Color(1f, 1f, 1f, 0.075f);
+                background.color = new Color(1f, 1f, 1f, 0.13f);
                 textColor = TextPrimary;
                 normal = Color.white;
                 break;
         }
 
         labelText = MakeText(rect, "Label", label, fontSize, textColor, TextAnchor.MiddleCenter,
-            style == ButtonStyle.Link ? FontStyle.Normal : FontStyle.Bold);
-        Stretch(labelText.rectTransform);
-        labelText.rectTransform.offsetMin = new Vector2(10f, 0f);
-        labelText.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            FontStyle.Bold);
+        labelText.resizeTextForBestFit = true;
+        labelText.resizeTextMinSize = 10;
+        labelText.resizeTextMaxSize = ReadableSize(fontSize);
+        labelText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        StoreUITheme.Stretch(labelText.rectTransform);
+        labelText.rectTransform.offsetMin = new Vector2(14f, 2f);
+        labelText.rectTransform.offsetMax = new Vector2(-14f, -2f);
 
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = background;
@@ -166,7 +187,8 @@ public static class StoreUITheme
 
         var text = textRect.gameObject.AddComponent<Text>();
         text.font = VirtualStoreHUD.UIFont;
-        text.fontSize = 17;
+        text.fontSize = 20;
+        text.fontStyle = FontStyle.Bold;
         text.color = TextPrimary;
         text.alignment = TextAnchor.MiddleLeft;
         text.supportRichText = false;
@@ -181,8 +203,8 @@ public static class StoreUITheme
 
         var placeholderText = placeholderRect.gameObject.AddComponent<Text>();
         placeholderText.font = VirtualStoreHUD.UIFont;
-        placeholderText.fontSize = 17;
-        placeholderText.fontStyle = FontStyle.Italic;
+        placeholderText.fontSize = 20;
+        placeholderText.fontStyle = FontStyle.BoldAndItalic;
         placeholderText.color = new Color(1f, 1f, 1f, 0.30f);
         placeholderText.text = placeholder;
         placeholderText.alignment = TextAnchor.MiddleLeft;

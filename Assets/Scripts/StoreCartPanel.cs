@@ -55,6 +55,9 @@ public class StoreCartPanel
     Text secureNote;
 
     // Checkout view.
+    RectTransform checkoutScrollRoot;
+    RectTransform checkoutContent;
+    ScrollRect checkoutScroll;
     Text checkoutTitle;
     Text checkoutSubtitle;
     Button backToCart;
@@ -74,6 +77,8 @@ public class StoreCartPanel
     Text checkoutNote;
 
     // Confirmation view.
+    RectTransform confirmationBadgeRing;
+    RectTransform confirmationBadge;
     Text confirmationTitle;
     Text confirmationOrder;
     Text confirmationGreeting;
@@ -156,20 +161,17 @@ public class StoreCartPanel
         if (panel == null) return;
         if (canvasSize.x < 1f || canvasSize.y < 1f) canvasSize = new Vector2(1280f, 720f);
 
-        bool portrait = canvasSize.x < canvasSize.y * 1.15f;
-        float panelWidth = portrait
-            ? Mathf.Min(canvasSize.x - 32f, 900f)
-            : Mathf.Min(canvasSize.x - 56f, 1120f);
-        float panelHeight = portrait
-            ? Mathf.Min(canvasSize.y - 40f, 1200f)
-            : Mathf.Min(canvasSize.y - 56f, 660f);
+        float panelWidth = Mathf.Min(canvasSize.x - 24f, 1120f);
+        float panelHeight = Mathf.Min(canvasSize.y - 24f, 720f);
+        panelWidth = Mathf.Max(panelWidth, 280f);
+        panelHeight = Mathf.Max(panelHeight, 300f);
 
         panel.sizeDelta = new Vector2(panelWidth, panelHeight);
         border.sizeDelta = new Vector2(panelWidth + 6f, panelHeight + 6f);
         StoreUITheme.Center(panel);
         StoreUITheme.Center(border);
 
-        StoreUITheme.SetTopLeft(closeRect, panelWidth - 58f, 14f, 42f, 42f);
+        StoreUITheme.SetTopLeft(closeRect, panelWidth - 60f, 12f, 46f, 46f);
 
         LayoutCart(panelWidth, panelHeight);
         LayoutCheckout(panelWidth, panelHeight);
@@ -178,11 +180,11 @@ public class StoreCartPanel
 
     void LayoutCart(float width, float height)
     {
-        StoreUITheme.SetTopLeft(cartTitle.rectTransform, 30f, 24f, width - 120f, 36f);
-        StoreUITheme.SetTopLeft(cartSubtitle.rectTransform, 30f, 62f, width - 120f, 22f);
+        StoreUITheme.SetTopLeft(cartTitle.rectTransform, 28f, 18f, width - 120f, 46f);
+        StoreUITheme.SetTopLeft(cartSubtitle.rectTransform, 28f, 64f, width - 120f, 26f);
 
-        float available = height - 100f - 28f;
-        bool portrait = width < height * 1.15f;
+        float available = height - 112f - 20f;
+        bool portrait = width < height * 1.15f && available >= 360f;
 
         float listX;
         float listY = 100f;
@@ -195,21 +197,21 @@ public class StoreCartPanel
 
         if (portrait)
         {
-            summaryHeight = Mathf.Clamp(available * 0.45f, 260f, 300f);
-            listWidth = width - 60f;
-            listHeight = Mathf.Max(120f, available - summaryHeight - 20f);
-            listX = 30f;
-            summaryX = 30f;
-            summaryY = listY + listHeight + 20f;
-            summaryWidth = width - 60f;
+            summaryHeight = Mathf.Clamp(available * 0.46f, 230f, 320f);
+            listWidth = width - 52f;
+            listHeight = Mathf.Max(90f, available - summaryHeight - 14f);
+            listX = 26f;
+            summaryX = 26f;
+            summaryY = listY + listHeight + 14f;
+            summaryWidth = width - 52f;
         }
         else
         {
-            listWidth = (width - 60f) * 0.62f;
+            listWidth = (width - 52f) * 0.62f;
             listHeight = available;
-            listX = 30f;
-            summaryWidth = width - 60f - listWidth - 22f;
-            summaryX = listX + listWidth + 22f;
+            listX = 26f;
+            summaryWidth = width - 52f - listWidth - 20f;
+            summaryX = listX + listWidth + 20f;
             summaryY = listY;
             summaryHeight = available;
         }
@@ -226,62 +228,140 @@ public class StoreCartPanel
 
     void LayoutSummary(float width, float height)
     {
-        StoreUITheme.SetTopLeft(summaryTitle.rectTransform, 0f, 0f, width, 20f);
-        StoreUITheme.SetTopLeft(summaryCount.rectTransform, 0f, 20f, width, 16f);
-        StoreUITheme.SetTopLeft(summaryDividerTop, 0f, 42f, width, 1.5f);
-        StoreUITheme.SetTopLeft(subtotalCaption.rectTransform, 0f, 50f, width * 0.6f, 20f);
-        StoreUITheme.SetTopLeft(subtotalValue.rectTransform, width * 0.4f, 50f, width * 0.6f, 20f);
-        StoreUITheme.SetTopLeft(taxCaption.rectTransform, 0f, 74f, width * 0.6f, 20f);
-        StoreUITheme.SetTopLeft(taxValue.rectTransform, width * 0.4f, 74f, width * 0.6f, 20f);
-        StoreUITheme.SetTopLeft(summaryDividerBottom, 0f, 100f, width, 1.5f);
-        StoreUITheme.SetTopLeft(totalCaption.rectTransform, 0f, 108f, width * 0.4f, 32f);
-        StoreUITheme.SetTopLeft(totalValue.rectTransform, width * 0.4f, 104f, width * 0.6f, 38f);
+        if (height < 210f)
+        {
+            // Short window: tighter summary that still leaves a tappable
+            // checkout button. Details are hidden rather than clipped.
+            StoreUITheme.SetTopLeft(summaryTitle.rectTransform, 0f, 0f, width, 18f);
+            StoreUITheme.SetTopLeft(summaryCount.rectTransform, 0f, 18f, width, 14f);
+            StoreUITheme.SetTopLeft(summaryDividerTop, 0f, 35f, width, 1.5f);
+            StoreUITheme.SetTopLeft(subtotalCaption.rectTransform, 0f, 40f, width * 0.55f, 18f);
+            StoreUITheme.SetTopLeft(subtotalValue.rectTransform, width * 0.45f, 40f, width * 0.55f, 18f);
+            StoreUITheme.SetTopLeft(taxCaption.rectTransform, 0f, 60f, width * 0.55f, 18f);
+            StoreUITheme.SetTopLeft(taxValue.rectTransform, width * 0.45f, 60f, width * 0.55f, 18f);
+            StoreUITheme.SetTopLeft(summaryDividerBottom, 0f, 82f, width, 1.5f);
+            StoreUITheme.SetTopLeft(totalCaption.rectTransform, 0f, 88f, width * 0.4f, 30f);
+            StoreUITheme.SetTopLeft(totalValue.rectTransform, width * 0.4f, 84f, width * 0.6f, 36f);
 
-        bool showNote = height >= 252f;
+            summaryNote.gameObject.SetActive(false);
+            secureNote.gameObject.SetActive(false);
+
+            StoreUITheme.SetTopLeft(checkoutButton.GetComponent<RectTransform>(),
+                0f, height - 48f, width, 46f);
+            return;
+        }
+
+        StoreUITheme.SetTopLeft(summaryTitle.rectTransform, 0f, 0f, width, 22f);
+        StoreUITheme.SetTopLeft(summaryCount.rectTransform, 0f, 22f, width, 18f);
+        StoreUITheme.SetTopLeft(summaryDividerTop, 0f, 46f, width, 1.5f);
+        StoreUITheme.SetTopLeft(subtotalCaption.rectTransform, 0f, 54f, width * 0.6f, 20f);
+        StoreUITheme.SetTopLeft(subtotalValue.rectTransform, width * 0.4f, 54f, width * 0.6f, 20f);
+        StoreUITheme.SetTopLeft(taxCaption.rectTransform, 0f, 78f, width * 0.6f, 20f);
+        StoreUITheme.SetTopLeft(taxValue.rectTransform, width * 0.4f, 78f, width * 0.6f, 20f);
+        StoreUITheme.SetTopLeft(summaryDividerBottom, 0f, 104f, width, 1.5f);
+        StoreUITheme.SetTopLeft(totalCaption.rectTransform, 0f, 112f, width * 0.4f, 34f);
+        StoreUITheme.SetTopLeft(totalValue.rectTransform, width * 0.4f, 108f, width * 0.6f, 40f);
+
+        bool showNote = height >= 300f;
         summaryNote.gameObject.SetActive(showNote);
         if (showNote)
-            StoreUITheme.SetTopLeft(summaryNote.rectTransform, 0f, 146f, width, 34f);
+            StoreUITheme.SetTopLeft(summaryNote.rectTransform, 0f, 152f, width, 44f);
 
-        float buttonTop = Mathf.Max(146f, height - 64f);
-        StoreUITheme.SetTopLeft(checkoutButton.GetComponent<RectTransform>(), 0f, buttonTop, width, 46f);
-        StoreUITheme.SetTopLeft(secureNote.rectTransform, 0f, height - 15f, width, 15f);
+        float buttonTop = Mathf.Max(152f, height - 68f);
+        StoreUITheme.SetTopLeft(checkoutButton.GetComponent<RectTransform>(), 0f, buttonTop, width, 50f);
+        StoreUITheme.SetTopLeft(secureNote.rectTransform, 0f, height - 16f, width, 16f);
+        secureNote.gameObject.SetActive(height >= 246f);
     }
 
     void LayoutCheckout(float width, float height)
     {
-        StoreUITheme.SetTopLeft(backToCart.GetComponent<RectTransform>(), 30f, 18f, 150f, 28f);
-        StoreUITheme.SetTopLeft(checkoutTitle.rectTransform, 30f, 50f, width - 120f, 36f);
-        StoreUITheme.SetTopLeft(checkoutSubtitle.rectTransform, 30f, 88f, width - 120f, 22f);
+        if (checkoutScrollRoot != null)
+            StoreUITheme.SetTopLeft(checkoutScrollRoot, 0f, 0f, width, height);
 
-        float formWidth = Mathf.Min(560f, width - 68f);
+        float contentHeight = Mathf.Max(height, 608f);
+        if (checkoutContent != null)
+            checkoutContent.sizeDelta = new Vector2(0f, contentHeight);
+
+        if (checkoutScroll != null)
+            checkoutScroll.vertical = contentHeight > height + 0.5f;
+
+        StoreUITheme.SetTopLeft(backToCart.GetComponent<RectTransform>(), 28f, 14f, 180f, 34f);
+        StoreUITheme.SetTopLeft(checkoutTitle.rectTransform, 28f, 50f, width - 118f, 46f);
+        StoreUITheme.SetTopLeft(checkoutSubtitle.rectTransform, 28f, 98f, width - 118f, 34f);
+
+        float formWidth = Mathf.Min(560f, width - 56f);
         float formX = (width - formWidth) * 0.5f;
         float half = (formWidth - 16f) * 0.5f;
 
-        StoreUITheme.SetTopLeft(checkoutNameLabel.rectTransform, formX, 126f, formWidth, 16f);
-        StoreUITheme.SetTopLeft(checkoutName.GetComponent<RectTransform>(), formX, 144f, formWidth, 46f);
+        StoreUITheme.SetTopLeft(checkoutNameLabel.rectTransform, formX, 142f, formWidth, 20f);
+        StoreUITheme.SetTopLeft(checkoutName.GetComponent<RectTransform>(), formX, 164f, formWidth, 54f);
 
-        StoreUITheme.SetTopLeft(checkoutCardLabel.rectTransform, formX, 202f, formWidth, 16f);
-        StoreUITheme.SetTopLeft(checkoutCard.GetComponent<RectTransform>(), formX, 220f, formWidth, 46f);
+        StoreUITheme.SetTopLeft(checkoutCardLabel.rectTransform, formX, 232f, formWidth, 20f);
+        StoreUITheme.SetTopLeft(checkoutCard.GetComponent<RectTransform>(), formX, 254f, formWidth, 54f);
 
-        StoreUITheme.SetTopLeft(checkoutExpiryLabel.rectTransform, formX, 278f, half, 16f);
-        StoreUITheme.SetTopLeft(checkoutExpiry.GetComponent<RectTransform>(), formX, 296f, half, 46f);
+        StoreUITheme.SetTopLeft(checkoutExpiryLabel.rectTransform, formX, 322f, half, 20f);
+        StoreUITheme.SetTopLeft(checkoutExpiry.GetComponent<RectTransform>(), formX, 344f, half, 54f);
 
-        StoreUITheme.SetTopLeft(checkoutCvvLabel.rectTransform, formX + half + 16f, 278f, half, 16f);
-        StoreUITheme.SetTopLeft(checkoutCvv.GetComponent<RectTransform>(), formX + half + 16f, 296f, half, 46f);
+        StoreUITheme.SetTopLeft(checkoutCvvLabel.rectTransform, formX + half + 16f, 322f, half, 20f);
+        StoreUITheme.SetTopLeft(checkoutCvv.GetComponent<RectTransform>(), formX + half + 16f, 344f, half, 54f);
 
-        StoreUITheme.SetTopLeft(checkoutError.rectTransform, formX, 352f, formWidth, 38f);
+        StoreUITheme.SetTopLeft(checkoutError.rectTransform, formX, 404f, formWidth, 46f);
 
-        StoreUITheme.SetTopLeft(checkoutDueCaption.rectTransform, formX, 400f, formWidth * 0.5f, 30f);
-        StoreUITheme.SetTopLeft(checkoutDueValue.rectTransform, formX + formWidth * 0.5f, 396f, formWidth * 0.5f, 38f);
+        StoreUITheme.SetTopLeft(checkoutDueCaption.rectTransform, formX, 458f, formWidth * 0.5f, 36f);
+        StoreUITheme.SetTopLeft(checkoutDueValue.rectTransform, formX + formWidth * 0.5f, 452f, formWidth * 0.5f, 42f);
 
-        StoreUITheme.SetTopLeft(payButton.GetComponent<RectTransform>(), formX, 442f, formWidth, 50f);
-        StoreUITheme.SetTopLeft(checkoutNote.rectTransform, formX, 500f, formWidth, 18f);
+        StoreUITheme.SetTopLeft(payButton.GetComponent<RectTransform>(), formX, 502f, formWidth, 58f);
+        StoreUITheme.SetTopLeft(checkoutNote.rectTransform, formX, 570f, formWidth, 24f);
     }
 
     void LayoutConfirmation(float width, float height)
     {
-        // Confirmation elements are centre-anchored and do not depend on panel
-        // size, so there is nothing to reposition here.
+        if (confirmationBadge == null) return;
+
+        float textWidth = Mathf.Max(200f, width - 48f);
+        float badgeSize = height < 430f ? 72f : 92f;
+        float innerSize = badgeSize - 16f;
+
+        confirmationBadgeRing.sizeDelta = new Vector2(badgeSize, badgeSize);
+        confirmationBadge.sizeDelta = new Vector2(innerSize, innerSize);
+
+        // Centre the whole stack and let it tighten on short screens instead
+        // of clipping the continue button.
+        bool tight = height < 400f;
+        confirmationEmail.gameObject.SetActive(!tight);
+        confirmationMeta.gameObject.SetActive(!tight);
+
+        float gap = height < 470f ? 6f : 10f;
+        float total = badgeSize + gap + 42f + 4f + 30f + gap + 34f;
+        if (!tight) total += gap + 24f + gap + 24f;
+        total += gap + 14f + 54f;
+        float top = Mathf.Min(height * 0.5f - 14f, total * 0.5f);
+
+        float y = top - badgeSize * 0.5f;
+        confirmationBadgeRing.anchoredPosition = new Vector2(0f, y);
+        confirmationBadge.anchoredPosition = new Vector2(0f, y);
+        y -= badgeSize * 0.5f + gap;
+
+        CenterAt(confirmationTitle.rectTransform, y - 21f, textWidth, 42f);
+        y -= 42f + 4f;
+
+        CenterAt(confirmationOrder.rectTransform, y - 15f, textWidth, 30f);
+        y -= 30f + gap;
+
+        CenterAt(confirmationGreeting.rectTransform, y - 17f, textWidth, 34f);
+        y -= 34f + gap;
+
+        if (!tight)
+        {
+            CenterAt(confirmationEmail.rectTransform, y - 12f, textWidth, 24f);
+            y -= 24f + gap;
+
+            CenterAt(confirmationMeta.rectTransform, y - 12f, textWidth, 24f);
+            y -= 24f;
+        }
+
+        y -= 14f;
+        CenterAt(confirmationContinue.GetComponent<RectTransform>(), y - 27f, Mathf.Min(360f, textWidth), 54f);
     }
 
     // --------------------------------------------------------------- refresh
@@ -324,7 +404,7 @@ public class StoreCartPanel
             checkoutLabel.text = "CHECKOUT  \u00B7  " + Money(StoreCart.Total);
         }
 
-        summaryNote.gameObject.SetActive(!empty && summaryInner.rect.height >= 252f);
+        summaryNote.gameObject.SetActive(!empty && summaryInner.rect.height >= 300f);
         if (!empty)
         {
             summaryNote.text = StoreAccounts.IsSignedIn
@@ -358,6 +438,10 @@ public class StoreCartPanel
 
     void BuildRow(CartItem item)
     {
+        // Rows stay readable at any width: the title owns the top-left, the
+        // price sits top-right and quantity controls own the bottom-right.
+        // Nothing overlaps even on a narrow phone panel.
+
         var row = StoreUITheme.MakeRect("Cart Item", listContent);
         var rowImage = row.gameObject.AddComponent<Image>();
         rowImage.sprite = VirtualStoreHUD.RoundedSprite;
@@ -366,12 +450,12 @@ public class StoreCartPanel
         rowImage.raycastTarget = true;
 
         var layout = row.gameObject.AddComponent<LayoutElement>();
-        layout.preferredHeight = 84f;
-        layout.minHeight = 84f;
+        layout.preferredHeight = 104f;
+        layout.minHeight = 104f;
 
         var accent = StoreUITheme.MakeRect("Accent", row);
         var accentImage = accent.gameObject.AddComponent<Image>();
-        accentImage.color = new Color(item.accentR, item.accentG, item.accentB, 0.85f);
+        accentImage.color = new Color(item.accentR, item.accentG, item.accentB, 0.9f);
         accentImage.raycastTarget = false;
         accent.anchorMin = new Vector2(0f, 0f);
         accent.anchorMax = new Vector2(0f, 1f);
@@ -379,66 +463,69 @@ public class StoreCartPanel
         accent.sizeDelta = new Vector2(4f, 0f);
         accent.anchoredPosition = Vector2.zero;
 
-        var title = StoreUITheme.MakeText(row, "Title", item.title, 17,
+        var title = StoreUITheme.MakeText(row, "Title", item.title, 18,
             StoreUITheme.TextPrimary, TextAnchor.UpperLeft, FontStyle.Bold);
+        title.resizeTextForBestFit = true;
+        title.resizeTextMinSize = 13;
+        title.resizeTextMaxSize = 20;
         title.rectTransform.anchorMin = new Vector2(0f, 1f);
         title.rectTransform.anchorMax = new Vector2(1f, 1f);
         title.rectTransform.pivot = new Vector2(0f, 1f);
-        title.rectTransform.offsetMin = new Vector2(18f, -46f);
-        title.rectTransform.offsetMax = new Vector2(-258f, -9f);
+        title.rectTransform.offsetMin = new Vector2(16f, -52f);
+        title.rectTransform.offsetMax = new Vector2(-140f, -8f);
 
         var meta = StoreUITheme.MakeText(row, "Meta",
-            item.genre + "   \u00B7   " + item.year + "   \u00B7   " + item.catalogue, 11,
-            StoreUITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Normal);
+            item.genre + "   \u00B7   " + item.year + "   \u00B7   " + item.catalogue, 13,
+            StoreUITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
         meta.rectTransform.anchorMin = new Vector2(0f, 0f);
         meta.rectTransform.anchorMax = new Vector2(1f, 0f);
         meta.rectTransform.pivot = new Vector2(0f, 0f);
-        meta.rectTransform.offsetMin = new Vector2(18f, 8f);
-        meta.rectTransform.offsetMax = new Vector2(-258f, 28f);
+        meta.rectTransform.offsetMin = new Vector2(16f, 10f);
+        meta.rectTransform.offsetMax = new Vector2(-140f, 32f);
 
         var price = StoreUITheme.MakeText(row, "Price",
-            Money(item.LineTotal), 15, StoreUITheme.AccentSoft, TextAnchor.MiddleRight, FontStyle.Bold);
-        price.rectTransform.anchorMin = new Vector2(1f, 0.5f);
-        price.rectTransform.anchorMax = new Vector2(1f, 0.5f);
-        price.rectTransform.pivot = new Vector2(1f, 0.5f);
-        price.rectTransform.anchoredPosition = new Vector2(-156f, 0f);
-        price.rectTransform.sizeDelta = new Vector2(96f, 30f);
+            Money(item.LineTotal), 17, StoreUITheme.AccentSoft, TextAnchor.MiddleRight, FontStyle.Bold);
+        price.rectTransform.anchorMin = new Vector2(1f, 1f);
+        price.rectTransform.anchorMax = new Vector2(1f, 1f);
+        price.rectTransform.pivot = new Vector2(1f, 1f);
+        price.rectTransform.anchoredPosition = new Vector2(-14f, -10f);
+        price.rectTransform.sizeDelta = new Vector2(126f, 34f);
 
         var controls = StoreUITheme.MakeRect("Quantity", row);
-        controls.anchorMin = new Vector2(1f, 0.5f);
-        controls.anchorMax = new Vector2(1f, 0.5f);
-        controls.pivot = new Vector2(1f, 0.5f);
-        controls.anchoredPosition = new Vector2(-12f, 0f);
-        controls.sizeDelta = new Vector2(136f, 34f);
+        controls.anchorMin = new Vector2(1f, 0f);
+        controls.anchorMax = new Vector2(1f, 0f);
+        controls.pivot = new Vector2(1f, 0f);
+        controls.anchoredPosition = new Vector2(-12f, 10f);
+        controls.sizeDelta = new Vector2(120f, 34f);
 
         string id = item.id;
 
-        var minus = StoreUITheme.MakeButton(controls, "Minus", "-", 18,
+        var minus = StoreUITheme.MakeButton(controls, "Minus", "-", 20,
             StoreUITheme.ButtonStyle.Ghost, out Text minusLabel);
         StyleControl(minus, minusLabel);
-        PositionControl(minus.GetComponent<RectTransform>(), 0f);
+        PositionControl(minus.GetComponent<RectTransform>(), 0f, 28f);
         minus.interactable = item.quantity > 1;
         minus.onClick.AddListener(delegate { StoreCart.ChangeQuantity(id, -1); });
 
         var quantity = StoreUITheme.MakeText(controls, "Count", item.quantity.ToString(),
-            15, StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
-        quantity.rectTransform.anchorMin = new Vector2(0f, 0.5f);
-        quantity.rectTransform.anchorMax = new Vector2(0f, 0.5f);
-        quantity.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        quantity.rectTransform.anchoredPosition = new Vector2(48f, 0f);
-        quantity.rectTransform.sizeDelta = new Vector2(26f, 30f);
+            16, StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
+        quantity.rectTransform.anchorMin = new Vector2(0f, 0f);
+        quantity.rectTransform.anchorMax = new Vector2(0f, 0f);
+        quantity.rectTransform.pivot = new Vector2(0.5f, 0f);
+        quantity.rectTransform.anchoredPosition = new Vector2(43f, 2f);
+        quantity.rectTransform.sizeDelta = new Vector2(24f, 30f);
 
-        var plus = StoreUITheme.MakeButton(controls, "Plus", "+", 18,
+        var plus = StoreUITheme.MakeButton(controls, "Plus", "+", 20,
             StoreUITheme.ButtonStyle.Ghost, out Text plusLabel);
         StyleControl(plus, plusLabel);
-        PositionControl(plus.GetComponent<RectTransform>(), 62f);
+        PositionControl(plus.GetComponent<RectTransform>(), 58f, 28f);
         plus.interactable = item.quantity < StoreCart.MaxQuantity;
         plus.onClick.AddListener(delegate { StoreCart.ChangeQuantity(id, 1); });
 
-        var remove = StoreUITheme.MakeButton(controls, "Remove", "\u00D7", 18,
+        var remove = StoreUITheme.MakeButton(controls, "Remove", "\u00D7", 20,
             StoreUITheme.ButtonStyle.Ghost, out Text removeLabel);
         StyleControl(remove, removeLabel);
-        PositionControl(remove.GetComponent<RectTransform>(), 106f);
+        PositionControl(remove.GetComponent<RectTransform>(), 88f, 28f);
         remove.onClick.AddListener(delegate { StoreCart.Remove(id); });
     }
 
@@ -456,13 +543,13 @@ public class StoreCartPanel
         if (image != null) image.color = new Color(1f, 1f, 1f, 0.13f);
     }
 
-    static void PositionControl(RectTransform rect, float x)
+    static void PositionControl(RectTransform rect, float x, float width)
     {
-        rect.anchorMin = new Vector2(0f, 0.5f);
-        rect.anchorMax = new Vector2(0f, 0.5f);
-        rect.pivot = new Vector2(0f, 0.5f);
+        rect.anchorMin = new Vector2(0f, 0f);
+        rect.anchorMax = new Vector2(0f, 0f);
+        rect.pivot = new Vector2(0f, 0f);
         rect.anchoredPosition = new Vector2(x, 0f);
-        rect.sizeDelta = new Vector2(30f, 30f);
+        rect.sizeDelta = new Vector2(width, 32f);
     }
 
     void SetStep(Step next)
@@ -479,7 +566,12 @@ public class StoreCartPanel
         checkoutView.gameObject.SetActive(next == Step.Checkout);
         confirmationView.gameObject.SetActive(next == Step.Confirmation);
 
-        if (next == Step.Checkout) PrepareCheckout();
+        if (next == Step.Checkout)
+        {
+            if (checkoutScroll != null)
+                checkoutScroll.verticalNormalizedPosition = 1f;
+            PrepareCheckout();
+        }
     }
 
     void PrepareCheckout()
@@ -760,8 +852,8 @@ public class StoreCartPanel
         button.colors = colors;
         button.onClick.AddListener(owner.OnCartClosed);
 
-        var glyph = StoreUITheme.MakeText(closeRect, "Glyph", "\u00D7", 30,
-            new Color(1f, 0.88f, 0.68f, 0.95f), TextAnchor.MiddleCenter, FontStyle.Normal);
+        var glyph = StoreUITheme.MakeText(closeRect, "Glyph", "\u00D7", 34,
+            new Color(1f, 0.88f, 0.68f, 0.95f), TextAnchor.MiddleCenter, FontStyle.Bold);
         StoreUITheme.Stretch(glyph.rectTransform);
         glyph.rectTransform.offsetMin = new Vector2(0f, 2f);
         glyph.rectTransform.offsetMax = Vector2.zero;
@@ -771,7 +863,7 @@ public class StoreCartPanel
     {
         cartTitle = StoreUITheme.MakeText(cartView, "Title", "YOUR CART", 30,
             StoreUITheme.TextPrimary, TextAnchor.UpperLeft, FontStyle.Bold);
-        cartSubtitle = StoreUITheme.MakeText(cartView, "Subtitle", "", 11,
+        cartSubtitle = StoreUITheme.MakeText(cartView, "Subtitle", "", 13,
             StoreUITheme.TextFaint, TextAnchor.UpperLeft, FontStyle.Bold);
 
         listArea = StoreUITheme.MakeRect("List", cartView);
@@ -789,9 +881,9 @@ public class StoreCartPanel
         summaryInner.offsetMin = new Vector2(18f, 18f);
         summaryInner.offsetMax = new Vector2(-18f, -18f);
 
-        summaryTitle = StoreUITheme.MakeText(summaryInner, "Title", "ORDER SUMMARY", 14,
+        summaryTitle = StoreUITheme.MakeText(summaryInner, "Title", "ORDER SUMMARY", 16,
             StoreUITheme.TextPrimary, TextAnchor.MiddleLeft, FontStyle.Bold);
-        summaryCount = StoreUITheme.MakeText(summaryInner, "Count", "0 ITEMS", 11,
+        summaryCount = StoreUITheme.MakeText(summaryInner, "Count", "0 ITEMS", 13,
             StoreUITheme.TextFaint, TextAnchor.MiddleLeft, FontStyle.Bold);
 
         summaryDividerTop = StoreUITheme.MakeRect("DividerTop", summaryInner);
@@ -799,34 +891,34 @@ public class StoreCartPanel
         dividerTopImage.color = new Color(1f, 1f, 1f, 0.12f);
         dividerTopImage.raycastTarget = false;
 
-        subtotalCaption = StoreUITheme.MakeText(summaryInner, "SubtotalLabel", "SUBTOTAL", 12,
-            StoreUITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Normal);
-        subtotalValue = StoreUITheme.MakeText(summaryInner, "SubtotalValue", "$0.00", 14,
-            StoreUITheme.TextPrimary, TextAnchor.MiddleRight, FontStyle.Normal);
-        taxCaption = StoreUITheme.MakeText(summaryInner, "TaxLabel", "TAX (8.25%)", 12,
-            StoreUITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Normal);
-        taxValue = StoreUITheme.MakeText(summaryInner, "TaxValue", "$0.00", 14,
-            StoreUITheme.TextPrimary, TextAnchor.MiddleRight, FontStyle.Normal);
+        subtotalCaption = StoreUITheme.MakeText(summaryInner, "SubtotalLabel", "SUBTOTAL", 14,
+            StoreUITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
+        subtotalValue = StoreUITheme.MakeText(summaryInner, "SubtotalValue", "$0.00", 16,
+            StoreUITheme.TextPrimary, TextAnchor.MiddleRight, FontStyle.Bold);
+        taxCaption = StoreUITheme.MakeText(summaryInner, "TaxLabel", "TAX (8.25%)", 14,
+            StoreUITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
+        taxValue = StoreUITheme.MakeText(summaryInner, "TaxValue", "$0.00", 16,
+            StoreUITheme.TextPrimary, TextAnchor.MiddleRight, FontStyle.Bold);
 
         summaryDividerBottom = StoreUITheme.MakeRect("DividerBottom", summaryInner);
         var dividerBottomImage = summaryDividerBottom.gameObject.AddComponent<Image>();
         dividerBottomImage.color = new Color(1f, 1f, 1f, 0.12f);
         dividerBottomImage.raycastTarget = false;
 
-        totalCaption = StoreUITheme.MakeText(summaryInner, "TotalLabel", "TOTAL", 13,
+        totalCaption = StoreUITheme.MakeText(summaryInner, "TotalLabel", "TOTAL", 15,
             StoreUITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
-        totalValue = StoreUITheme.MakeText(summaryInner, "TotalValue", "$0.00", 28,
+        totalValue = StoreUITheme.MakeText(summaryInner, "TotalValue", "$0.00", 30,
             StoreUITheme.AccentSoft, TextAnchor.MiddleRight, FontStyle.Bold);
 
-        summaryNote = StoreUITheme.MakeText(summaryInner, "Note", "", 10,
-            StoreUITheme.TextFaint, TextAnchor.UpperLeft, FontStyle.Normal);
+        summaryNote = StoreUITheme.MakeText(summaryInner, "Note", "", 12,
+            StoreUITheme.TextFaint, TextAnchor.UpperLeft, FontStyle.Bold);
 
-        checkoutButton = StoreUITheme.MakeButton(summaryInner, "Checkout", "CHECKOUT", 14,
+        checkoutButton = StoreUITheme.MakeButton(summaryInner, "Checkout", "CHECKOUT", 16,
             StoreUITheme.ButtonStyle.Accent, out checkoutLabel);
         checkoutButton.onClick.AddListener(OnCheckoutClicked);
 
-        secureNote = StoreUITheme.MakeText(summaryInner, "Secure", "DEMO CHECKOUT  \u00B7  NO PAYMENT IS TAKEN", 9,
-            StoreUITheme.TextFaint, TextAnchor.MiddleCenter, FontStyle.Normal);
+        secureNote = StoreUITheme.MakeText(summaryInner, "Secure", "DEMO CHECKOUT  \u00B7  NO PAYMENT IS TAKEN", 11,
+            StoreUITheme.TextFaint, TextAnchor.MiddleCenter, FontStyle.Bold);
     }
 
     void BuildCartList()
@@ -875,8 +967,11 @@ public class StoreCartPanel
         emptyRoot = StoreUITheme.MakeRect("Empty", listArea);
         StoreUITheme.Stretch(emptyRoot);
 
-        var emptyTitle = StoreUITheme.MakeText(emptyRoot, "Title", "YOUR CART IS EMPTY", 20,
+        var emptyTitle = StoreUITheme.MakeText(emptyRoot, "Title", "YOUR CART IS EMPTY", 22,
             StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
+        emptyTitle.resizeTextForBestFit = true;
+        emptyTitle.resizeTextMinSize = 15;
+        emptyTitle.resizeTextMaxSize = 24;
         emptyTitle.rectTransform.anchorMin = new Vector2(0f, 0.5f);
         emptyTitle.rectTransform.anchorMax = new Vector2(1f, 0.5f);
         emptyTitle.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -884,112 +979,140 @@ public class StoreCartPanel
         emptyTitle.rectTransform.sizeDelta = new Vector2(-40f, 32f);
 
         var emptyHint = StoreUITheme.MakeText(emptyRoot, "Hint",
-            "HOLD A CASE IN THE AISLE TO INSPECT IT,\nTHEN ADD IT TO YOUR CART.", 12,
-            StoreUITheme.TextMuted, TextAnchor.MiddleCenter, FontStyle.Normal);
+            "TAP A CASE IN THE AISLE TO INSPECT IT,\nTHEN ADD IT TO YOUR CART.", 14,
+            StoreUITheme.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold);
         emptyHint.rectTransform.anchorMin = new Vector2(0f, 0.5f);
         emptyHint.rectTransform.anchorMax = new Vector2(1f, 0.5f);
         emptyHint.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        emptyHint.rectTransform.anchoredPosition = new Vector2(0f, -28f);
-        emptyHint.rectTransform.sizeDelta = new Vector2(-40f, 44f);
+        emptyHint.rectTransform.anchoredPosition = new Vector2(0f, -34f);
+        emptyHint.rectTransform.sizeDelta = new Vector2(-40f, 56f);
     }
 
     void BuildCheckoutView()
     {
-        backToCart = StoreUITheme.MakeButton(checkoutView, "Back", "BACK TO CART", 11,
+        checkoutScrollRoot = StoreUITheme.MakeRect("Scroll", checkoutView);
+        StoreUITheme.Stretch(checkoutScrollRoot);
+
+        var scrollHit = checkoutScrollRoot.gameObject.AddComponent<Image>();
+        scrollHit.color = new Color(0f, 0f, 0f, 0.001f);
+        scrollHit.raycastTarget = true;
+
+        checkoutScroll = checkoutScrollRoot.gameObject.AddComponent<ScrollRect>();
+        checkoutScroll.horizontal = false;
+        checkoutScroll.vertical = true;
+        checkoutScroll.movementType = ScrollRect.MovementType.Clamped;
+        checkoutScroll.inertia = true;
+        checkoutScroll.decelerationRate = 0.12f;
+        checkoutScroll.scrollSensitivity = 30f;
+
+        var viewport = StoreUITheme.MakeRect("Viewport", checkoutScrollRoot);
+        StoreUITheme.Stretch(viewport);
+        viewport.gameObject.AddComponent<RectMask2D>();
+
+        checkoutContent = StoreUITheme.MakeRect("Content", viewport);
+        checkoutContent.anchorMin = new Vector2(0f, 1f);
+        checkoutContent.anchorMax = new Vector2(1f, 1f);
+        checkoutContent.pivot = new Vector2(0.5f, 1f);
+        checkoutContent.anchoredPosition = Vector2.zero;
+        checkoutContent.sizeDelta = new Vector2(0f, 608f);
+
+        checkoutScroll.viewport = viewport;
+        checkoutScroll.content = checkoutContent;
+
+        backToCart = StoreUITheme.MakeButton(checkoutContent, "Back", "BACK TO CART", 13,
             StoreUITheme.ButtonStyle.Link, out _);
         backToCart.onClick.AddListener(delegate { SetStep(Step.Cart); });
 
-        checkoutTitle = StoreUITheme.MakeText(checkoutView, "Title", "CHECKOUT", 30,
+        checkoutTitle = StoreUITheme.MakeText(checkoutContent, "Title", "CHECKOUT", 32,
             StoreUITheme.TextPrimary, TextAnchor.UpperLeft, FontStyle.Bold);
-        checkoutSubtitle = StoreUITheme.MakeText(checkoutView, "Subtitle", "", 11,
+        checkoutSubtitle = StoreUITheme.MakeText(checkoutContent, "Subtitle", "", 13,
             StoreUITheme.TextFaint, TextAnchor.UpperLeft, FontStyle.Bold);
 
         checkoutNameLabel = MakeCheckoutLabel("NameLabel", "NAME ON CARD");
-        checkoutName = StoreUITheme.MakeInput(checkoutView, "Name", "As printed on the card", false, 40);
+        checkoutName = StoreUITheme.MakeInput(checkoutContent, "Name", "As printed on the card", false, 40);
         checkoutName.onEndEdit.AddListener(delegate { if (EnterPressed()) OnPayClicked(); });
 
         checkoutCardLabel = MakeCheckoutLabel("CardLabel", "CARD NUMBER");
-        checkoutCard = StoreUITheme.MakeInput(checkoutView, "Card", "0000 0000 0000 0000", false, 23);
+        checkoutCard = StoreUITheme.MakeInput(checkoutContent, "Card", "0000 0000 0000 0000", false, 23);
         checkoutCard.contentType = InputField.ContentType.IntegerNumber;
 
         checkoutExpiryLabel = MakeCheckoutLabel("ExpiryLabel", "EXPIRY");
-        checkoutExpiry = StoreUITheme.MakeInput(checkoutView, "Expiry", "MM/YY", false, 5);
+        checkoutExpiry = StoreUITheme.MakeInput(checkoutContent, "Expiry", "MM/YY", false, 5);
 
         checkoutCvvLabel = MakeCheckoutLabel("CvvLabel", "CVV");
-        checkoutCvv = StoreUITheme.MakeInput(checkoutView, "Cvv", "123", true, 4);
+        checkoutCvv = StoreUITheme.MakeInput(checkoutContent, "Cvv", "123", true, 4);
         checkoutCvv.contentType = InputField.ContentType.IntegerNumber;
 
-        checkoutError = StoreUITheme.MakeText(checkoutView, "Error", "", 12,
-            StoreUITheme.Danger, TextAnchor.MiddleLeft, FontStyle.Normal);
+        checkoutError = StoreUITheme.MakeText(checkoutContent, "Error", "", 14,
+            StoreUITheme.Danger, TextAnchor.MiddleLeft, FontStyle.Bold);
         checkoutError.gameObject.SetActive(false);
 
-        checkoutDueCaption = StoreUITheme.MakeText(checkoutView, "DueLabel", "TOTAL DUE", 12,
+        checkoutDueCaption = StoreUITheme.MakeText(checkoutContent, "DueLabel", "TOTAL DUE", 14,
             StoreUITheme.TextMuted, TextAnchor.MiddleLeft, FontStyle.Bold);
-        checkoutDueValue = StoreUITheme.MakeText(checkoutView, "DueValue", "$0.00", 26,
+        checkoutDueValue = StoreUITheme.MakeText(checkoutContent, "DueValue", "$0.00", 28,
             StoreUITheme.AccentSoft, TextAnchor.MiddleRight, FontStyle.Bold);
 
-        payButton = StoreUITheme.MakeButton(checkoutView, "Pay", "PAY", 15,
+        payButton = StoreUITheme.MakeButton(checkoutContent, "Pay", "PAY", 17,
             StoreUITheme.ButtonStyle.Accent, out payLabel);
         payButton.onClick.AddListener(OnPayClicked);
 
-        checkoutNote = StoreUITheme.MakeText(checkoutView, "Note",
-            "DEMO CHECKOUT  \u00B7  CARD DETAILS ARE NEVER STORED", 9,
-            StoreUITheme.TextFaint, TextAnchor.MiddleCenter, FontStyle.Normal);
+        checkoutNote = StoreUITheme.MakeText(checkoutContent, "Note",
+            "DEMO CHECKOUT  \u00B7  CARD DETAILS ARE NEVER STORED", 11,
+            StoreUITheme.TextFaint, TextAnchor.MiddleCenter, FontStyle.Bold);
     }
 
     Text MakeCheckoutLabel(string name, string content)
     {
-        return StoreUITheme.MakeText(checkoutView, name, content, 10,
+        return StoreUITheme.MakeText(checkoutContent, name, content, 12,
             StoreUITheme.TextFaint, TextAnchor.MiddleLeft, FontStyle.Bold);
     }
 
     void BuildConfirmationView()
     {
-        RectTransform badgeRing = StoreUITheme.MakeRect("BadgeRing", confirmationView);
-        StoreUITheme.Center(badgeRing);
-        badgeRing.anchoredPosition = new Vector2(0f, 138f);
-        badgeRing.sizeDelta = new Vector2(92f, 92f);
-        var ring = badgeRing.gameObject.AddComponent<Image>();
+        confirmationBadgeRing = StoreUITheme.MakeRect("BadgeRing", confirmationView);
+        StoreUITheme.Center(confirmationBadgeRing);
+        var ring = confirmationBadgeRing.gameObject.AddComponent<Image>();
         ring.sprite = VirtualStoreHUD.RingSprite;
-        ring.color = new Color(1f, 0.78f, 0.35f, 0.7f);
+        ring.color = new Color(1f, 0.78f, 0.35f, 0.8f);
         ring.raycastTarget = false;
 
-        RectTransform badge = StoreUITheme.MakeRect("Badge", confirmationView);
-        StoreUITheme.Center(badge);
-        badge.anchoredPosition = new Vector2(0f, 138f);
-        badge.sizeDelta = new Vector2(76f, 76f);
-        var badgeImage = badge.gameObject.AddComponent<Image>();
+        confirmationBadge = StoreUITheme.MakeRect("Badge", confirmationView);
+        StoreUITheme.Center(confirmationBadge);
+        var badgeImage = confirmationBadge.gameObject.AddComponent<Image>();
         badgeImage.sprite = VirtualStoreHUD.CircleSprite;
-        badgeImage.color = new Color(1f, 0.78f, 0.35f, 0.16f);
+        badgeImage.color = new Color(1f, 0.78f, 0.35f, 0.20f);
         badgeImage.raycastTarget = false;
 
-        var initials = StoreUITheme.MakeText(badge, "Initials", "NV", 24,
+        var initials = StoreUITheme.MakeText(confirmationBadge, "Initials", "CS", 26,
             StoreUITheme.AccentSoft, TextAnchor.MiddleCenter, FontStyle.Bold);
         StoreUITheme.Stretch(initials.rectTransform);
 
         confirmationTitle = StoreUITheme.MakeText(confirmationView, "Title", "ORDER CONFIRMED", 30,
             StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
-        CenterAt(confirmationTitle.rectTransform, 62f, 460f, 40f);
+        confirmationTitle.resizeTextForBestFit = true;
+        confirmationTitle.resizeTextMinSize = 18;
+        confirmationTitle.resizeTextMaxSize = 34;
 
         confirmationOrder = StoreUITheme.MakeText(confirmationView, "OrderNumber", "", 16,
             StoreUITheme.AccentSoft, TextAnchor.MiddleCenter, FontStyle.Bold);
-        CenterAt(confirmationOrder.rectTransform, 24f, 460f, 26f);
 
         confirmationGreeting = StoreUITheme.MakeText(confirmationView, "Greeting", "", 20,
-            StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Normal);
-        CenterAt(confirmationGreeting.rectTransform, -20f, 560f, 30f);
+            StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
+        confirmationGreeting.resizeTextForBestFit = true;
+        confirmationGreeting.resizeTextMinSize = 13;
+        confirmationGreeting.resizeTextMaxSize = 23;
 
-        confirmationEmail = StoreUITheme.MakeText(confirmationView, "Email", "", 11,
-            StoreUITheme.TextMuted, TextAnchor.MiddleCenter, FontStyle.Normal);
-        CenterAt(confirmationEmail.rectTransform, -52f, 620f, 22f);
+        confirmationEmail = StoreUITheme.MakeText(confirmationView, "Email", "", 12,
+            StoreUITheme.TextMuted, TextAnchor.MiddleCenter, FontStyle.Bold);
+        confirmationEmail.resizeTextForBestFit = true;
+        confirmationEmail.resizeTextMinSize = 10;
+        confirmationEmail.resizeTextMaxSize = 15;
 
-        confirmationMeta = StoreUITheme.MakeText(confirmationView, "Meta", "", 12,
+        confirmationMeta = StoreUITheme.MakeText(confirmationView, "Meta", "", 13,
             StoreUITheme.TextFaint, TextAnchor.MiddleCenter, FontStyle.Bold);
-        CenterAt(confirmationMeta.rectTransform, -80f, 460f, 22f);
 
-        confirmationContinue = StoreUITheme.MakeButton(confirmationView, "Continue", "CONTINUE SHOPPING", 14,
+        confirmationContinue = StoreUITheme.MakeButton(confirmationView, "Continue", "CONTINUE SHOPPING", 16,
             StoreUITheme.ButtonStyle.Accent, out _);
-        CenterAt(confirmationContinue.GetComponent<RectTransform>(), -142f, 320f, 50f);
         confirmationContinue.onClick.AddListener(owner.OnCartContinueShopping);
     }
 

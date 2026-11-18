@@ -350,12 +350,43 @@ public class StoreFrontUI : MonoBehaviour
     {
         if (authPanel != null) authPanel.Layout(size);
         if (cartPanel != null) cartPanel.Layout(size);
+        LayoutNav(size);
 
         if (toastRect != null)
         {
-            float width = Mathf.Min(620f, Mathf.Max(300f, size.x - 40f));
-            toastRect.sizeDelta = new Vector2(width, 48f);
+            float width = Mathf.Min(660f, Mathf.Max(280f, size.x - 24f));
+            toastRect.sizeDelta = new Vector2(width, 58f);
+            toastRect.anchoredPosition = new Vector2(0f, size.x < 700f ? -16f : -24f);
         }
+    }
+
+    void LayoutNav(Vector2 size)
+    {
+        if (navRoot == null) return;
+
+        bool compact = size.x < 720f;
+        float accountWidth = compact ? 150f : 190f;
+        float cartWidth = compact ? 136f : 150f;
+        float gap = compact ? 8f : 10f;
+        float margin = compact ? 14f : 24f;
+        float height = compact ? 48f : 50f;
+
+        var accountRect = accountButton.GetComponent<RectTransform>();
+        accountRect.anchorMin = new Vector2(1f, 1f);
+        accountRect.anchorMax = new Vector2(1f, 1f);
+        accountRect.pivot = new Vector2(1f, 1f);
+        accountRect.anchoredPosition = new Vector2(-margin, -(compact ? 12f : 18f));
+        accountRect.sizeDelta = new Vector2(accountWidth, height);
+
+        var cartRect = cartButton.GetComponent<RectTransform>();
+        cartRect.anchorMin = new Vector2(1f, 1f);
+        cartRect.anchorMax = new Vector2(1f, 1f);
+        cartRect.pivot = new Vector2(1f, 1f);
+        cartRect.anchoredPosition = new Vector2(-(margin + accountWidth + gap), -(compact ? 12f : 18f));
+        cartRect.sizeDelta = new Vector2(cartWidth, height);
+
+        if (navHint != null)
+            navHint.gameObject.SetActive(!FirstPersonController.TouchCapable && !compact);
     }
 
     Vector2 CanvasSize()
@@ -377,16 +408,14 @@ public class StoreFrontUI : MonoBehaviour
         canvas.sortingOrder = 50;
         canvasRect = canvasGo.GetComponent<RectTransform>();
 
-        var scaler = canvasGo.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1280f, 720f);
-        scaler.matchWidthOrHeight = 0.5f;
+        StoreUIScale.Apply(canvasGo.GetComponent<CanvasScaler>());
 
         BuildNav();
         BuildModal();
         BuildToast();
 
-        lastCanvasSize = new Vector2(1280f, 720f);
+        lastCanvasSize = canvasRect.rect.size;
+        LayoutPanels(CanvasSize());
     }
 
     void BuildNav()
@@ -396,36 +425,30 @@ public class StoreFrontUI : MonoBehaviour
         navRect.SetParent(canvas.transform, false);
         StoreUITheme.Stretch(navRect);
 
-        accountButton = StoreUITheme.MakeButton(navRect, "AccountButton", "SIGN IN", 12,
+        accountButton = StoreUITheme.MakeButton(navRect, "AccountButton", "SIGN IN", 15,
             StoreUITheme.ButtonStyle.Ghost, out accountLabel);
-        var accountRect = accountButton.GetComponent<RectTransform>();
-        accountRect.anchorMin = new Vector2(1f, 1f);
-        accountRect.anchorMax = new Vector2(1f, 1f);
-        accountRect.pivot = new Vector2(1f, 1f);
-        accountRect.anchoredPosition = new Vector2(-28f, -22f);
-        accountRect.sizeDelta = new Vector2(190f, 44f);
-        accountButton.onClick.AddListener(delegate { OpenAuth(false); });
+        accountLabel.resizeTextForBestFit = true;
+        accountLabel.resizeTextMinSize = 11;
+        accountLabel.resizeTextMaxSize = 18;
 
-        cartButton = StoreUITheme.MakeButton(navRect, "CartButton", "CART  \u00B7  0", 12,
+        cartButton = StoreUITheme.MakeButton(navRect, "CartButton", "CART  \u00B7  0", 15,
             StoreUITheme.ButtonStyle.Ghost, out cartLabel);
-        var cartRect = cartButton.GetComponent<RectTransform>();
-        cartRect.anchorMin = new Vector2(1f, 1f);
-        cartRect.anchorMax = new Vector2(1f, 1f);
-        cartRect.pivot = new Vector2(1f, 1f);
-        cartRect.anchoredPosition = new Vector2(-228f, -22f);
-        cartRect.sizeDelta = new Vector2(140f, 44f);
-        cartButton.onClick.AddListener(OpenCart);
+        cartLabel.resizeTextForBestFit = true;
+        cartLabel.resizeTextMinSize = 11;
+        cartLabel.resizeTextMaxSize = 18;
 
         if (!FirstPersonController.TouchMode)
         {
-            navHint = StoreUITheme.MakeText(navRect, "NavHint", "C  CART     L  ACCOUNT", 9,
+            navHint = StoreUITheme.MakeText(navRect, "NavHint", "C  CART     L  ACCOUNT", 12,
                 StoreUITheme.TextFaint, TextAnchor.UpperRight, FontStyle.Bold);
             navHint.rectTransform.anchorMin = new Vector2(1f, 1f);
             navHint.rectTransform.anchorMax = new Vector2(1f, 1f);
             navHint.rectTransform.pivot = new Vector2(1f, 1f);
-            navHint.rectTransform.anchoredPosition = new Vector2(-30f, -70f);
-            navHint.rectTransform.sizeDelta = new Vector2(260f, 16f);
+            navHint.rectTransform.anchoredPosition = new Vector2(-30f, -76f);
+            navHint.rectTransform.sizeDelta = new Vector2(280f, 20f);
         }
+
+        LayoutNav(new Vector2(1280f, 720f));
     }
 
     void BuildModal()
@@ -460,7 +483,7 @@ public class StoreFrontUI : MonoBehaviour
         toastRect.anchorMax = new Vector2(0.5f, 1f);
         toastRect.pivot = new Vector2(0.5f, 1f);
         toastRect.anchoredPosition = new Vector2(0f, -84f);
-        toastRect.sizeDelta = new Vector2(620f, 48f);
+        toastRect.sizeDelta = new Vector2(660f, 58f);
 
         var background = toastRect.gameObject.AddComponent<Image>();
         background.sprite = VirtualStoreHUD.RoundedSprite;
@@ -478,8 +501,11 @@ public class StoreFrontUI : MonoBehaviour
         accent.rectTransform.offsetMin = new Vector2(0f, 10f);
         accent.rectTransform.offsetMax = new Vector2(4f, -10f);
 
-        toastText = StoreUITheme.MakeText(toastRect, "Text", "", 13,
+        toastText = StoreUITheme.MakeText(toastRect, "Text", "", 15,
             StoreUITheme.TextPrimary, TextAnchor.MiddleCenter, FontStyle.Bold);
+        toastText.resizeTextForBestFit = true;
+        toastText.resizeTextMinSize = 11;
+        toastText.resizeTextMaxSize = 18;
         StoreUITheme.Stretch(toastText.rectTransform);
         toastText.rectTransform.offsetMin = new Vector2(18f, 0f);
         toastText.rectTransform.offsetMax = new Vector2(-18f, 0f);

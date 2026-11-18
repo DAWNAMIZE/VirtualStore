@@ -41,6 +41,9 @@ public class ProductDetailUI : MonoBehaviour
     [SerializeField] ProductPreview preview;
     [SerializeField] RectTransform details;
 
+    RectTransform detailsScrollRoot;
+    ScrollRect detailsScroll;
+
     [SerializeField] RectTransform genrePill;
     [SerializeField] Image genrePillImage;
     [SerializeField] Text genreText;
@@ -78,9 +81,21 @@ public class ProductDetailUI : MonoBehaviour
 
         // The prefab ships with a fully authored hierarchy. Build at runtime
         // only when this component is dropped onto a bare GameObject.
-        if (canvas == null)
+        bool fromPrefab = canvas != null;
+        if (!fromPrefab)
             Build();
 
+        if (canvas != null)
+        {
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            if (scaler == null) scaler = canvas.GetComponentInChildren<CanvasScaler>();
+            StoreUIScale.Apply(scaler);
+        }
+
+        if (fromPrefab)
+            ApplyReadableTypography();
+
+        EnsureDetailsScroll();
         BindPreviewTexture();
         EnsureAddToCart();
         if (root != null)
