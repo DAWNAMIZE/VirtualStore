@@ -231,17 +231,36 @@ public class StoreCartPanel
         if (height < 210f)
         {
             // Short window: tighter summary that still leaves a tappable
-            // checkout button. Details are hidden rather than clipped.
+            // checkout button. On very short landscape screens the line-item
+            // breakdown is hidden so it cannot collide with the button.
+            bool showBreakdown = height >= 150f;
+            summaryCount.gameObject.SetActive(showBreakdown);
+            subtotalCaption.gameObject.SetActive(showBreakdown);
+            subtotalValue.gameObject.SetActive(showBreakdown);
+            taxCaption.gameObject.SetActive(showBreakdown);
+            taxValue.gameObject.SetActive(showBreakdown);
+            summaryDividerBottom.gameObject.SetActive(showBreakdown);
+
             StoreUITheme.SetTopLeft(summaryTitle.rectTransform, 0f, 0f, width, 18f);
-            StoreUITheme.SetTopLeft(summaryCount.rectTransform, 0f, 18f, width, 14f);
-            StoreUITheme.SetTopLeft(summaryDividerTop, 0f, 35f, width, 1.5f);
-            StoreUITheme.SetTopLeft(subtotalCaption.rectTransform, 0f, 40f, width * 0.55f, 18f);
-            StoreUITheme.SetTopLeft(subtotalValue.rectTransform, width * 0.45f, 40f, width * 0.55f, 18f);
-            StoreUITheme.SetTopLeft(taxCaption.rectTransform, 0f, 60f, width * 0.55f, 18f);
-            StoreUITheme.SetTopLeft(taxValue.rectTransform, width * 0.45f, 60f, width * 0.55f, 18f);
-            StoreUITheme.SetTopLeft(summaryDividerBottom, 0f, 82f, width, 1.5f);
-            StoreUITheme.SetTopLeft(totalCaption.rectTransform, 0f, 88f, width * 0.4f, 30f);
-            StoreUITheme.SetTopLeft(totalValue.rectTransform, width * 0.4f, 84f, width * 0.6f, 36f);
+
+            if (showBreakdown)
+            {
+                StoreUITheme.SetTopLeft(summaryCount.rectTransform, 0f, 18f, width, 14f);
+                StoreUITheme.SetTopLeft(summaryDividerTop, 0f, 35f, width, 1.5f);
+                StoreUITheme.SetTopLeft(subtotalCaption.rectTransform, 0f, 40f, width * 0.55f, 18f);
+                StoreUITheme.SetTopLeft(subtotalValue.rectTransform, width * 0.45f, 40f, width * 0.55f, 18f);
+                StoreUITheme.SetTopLeft(taxCaption.rectTransform, 0f, 60f, width * 0.55f, 18f);
+                StoreUITheme.SetTopLeft(taxValue.rectTransform, width * 0.45f, 60f, width * 0.55f, 18f);
+                StoreUITheme.SetTopLeft(summaryDividerBottom, 0f, 82f, width, 1.5f);
+                StoreUITheme.SetTopLeft(totalCaption.rectTransform, 0f, 88f, width * 0.4f, 30f);
+                StoreUITheme.SetTopLeft(totalValue.rectTransform, width * 0.4f, 84f, width * 0.6f, 36f);
+            }
+            else
+            {
+                StoreUITheme.SetTopLeft(summaryDividerTop, 0f, 28f, width, 1.5f);
+                StoreUITheme.SetTopLeft(totalCaption.rectTransform, 0f, 38f, width * 0.4f, 30f);
+                StoreUITheme.SetTopLeft(totalValue.rectTransform, width * 0.4f, 34f, width * 0.6f, 36f);
+            }
 
             summaryNote.gameObject.SetActive(false);
             secureNote.gameObject.SetActive(false);
@@ -250,6 +269,14 @@ public class StoreCartPanel
                 0f, height - 48f, width, 46f);
             return;
         }
+
+        // Taller summaries need the full breakdown again after rotation.
+        summaryCount.gameObject.SetActive(true);
+        subtotalCaption.gameObject.SetActive(true);
+        subtotalValue.gameObject.SetActive(true);
+        taxCaption.gameObject.SetActive(true);
+        taxValue.gameObject.SetActive(true);
+        summaryDividerBottom.gameObject.SetActive(true);
 
         StoreUITheme.SetTopLeft(summaryTitle.rectTransform, 0f, 0f, width, 22f);
         StoreUITheme.SetTopLeft(summaryCount.rectTransform, 0f, 22f, width, 18f);
@@ -537,6 +564,8 @@ public class StoreCartPanel
             label.fontStyle = FontStyle.Bold;
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
             label.verticalOverflow = VerticalWrapMode.Overflow;
+            label.rectTransform.offsetMin = new Vector2(2f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-2f, 0f);
         }
 
         var image = button.targetGraphic as Image;
@@ -834,6 +863,10 @@ public class StoreCartPanel
         confirmationView = StoreUITheme.MakeRect("ConfirmationView", panel);
         StoreUITheme.Stretch(confirmationView);
         BuildConfirmationView();
+
+        // The checkout scroll surface covers the panel, so bring the close
+        // button back to the top of the draw and raycast order.
+        closeRect.SetAsLastSibling();
     }
 
     void BuildClose()

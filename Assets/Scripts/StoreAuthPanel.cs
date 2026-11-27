@@ -338,6 +338,9 @@ public class StoreAuthPanel
         BuildSignIn();
         BuildRegister();
         BuildProfile();
+
+        // Keep the close button above the scrolling content for input.
+        closeRect.SetAsLastSibling();
     }
 
     RectTransform closeRect;

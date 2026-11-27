@@ -354,9 +354,9 @@ public class StoreFrontUI : MonoBehaviour
 
         if (toastRect != null)
         {
-            float width = Mathf.Min(660f, Mathf.Max(280f, size.x - 24f));
+            float width = Mathf.Min(660f, Mathf.Max(260f, size.x - 24f));
             toastRect.sizeDelta = new Vector2(width, 58f);
-            toastRect.anchoredPosition = new Vector2(0f, size.x < 700f ? -16f : -24f);
+            toastRect.anchoredPosition = new Vector2(0f, size.x < 720f ? -76f : -84f);
         }
     }
 
@@ -365,10 +365,11 @@ public class StoreFrontUI : MonoBehaviour
         if (navRoot == null) return;
 
         bool compact = size.x < 720f;
-        float accountWidth = compact ? 150f : 190f;
-        float cartWidth = compact ? 136f : 150f;
+        bool narrow = size.x < 520f;
+        float accountWidth = narrow ? 112f : compact ? 150f : 190f;
+        float cartWidth = narrow ? 100f : compact ? 136f : 150f;
         float gap = compact ? 8f : 10f;
-        float margin = compact ? 14f : 24f;
+        float margin = narrow ? 10f : compact ? 14f : 24f;
         float height = compact ? 48f : 50f;
 
         var accountRect = accountButton.GetComponent<RectTransform>();

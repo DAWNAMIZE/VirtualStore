@@ -33,7 +33,7 @@ public static class VirtualStoreBuilder
 
     static readonly string[] PosterNames =
     {
-        "NIGHTHAWKS", "LONG SHOT", "NO HOPE", "CAUTION", "MIDNIGHT REWIND"
+        "CAMAAN", "LONG SHOT", "NO HOPE", "CAUTION", "MIDNIGHT REWIND"
     };
 
     static readonly string[] Genres = { "HORROR", "ACTION", "COMEDY", "SCI-FI", "DRAMA" };
@@ -443,7 +443,7 @@ public static class VirtualStoreBuilder
                 new Vector3(xs[i], 1.14f, 13.895f), Quaternion.identity);
         }
 
-        CreateWorldText(posters, "Store Neon", "NIGHTHAWKS VIDEO", 0.30f, new Color(1f, 0.15f, 0.22f),
+        CreateWorldText(posters, "Store Neon", "CAMAANSTORES", 0.30f, new Color(1f, 0.15f, 0.22f),
             new Vector3(0f, 2.72f, 13.88f), Quaternion.identity);
 
         Box(posters, "Neon Tube", new Vector3(0f, 2.50f, 13.89f),
@@ -466,7 +466,7 @@ public static class VirtualStoreBuilder
         var signs = new GameObject("Signage").transform;
         signs.SetParent(root, false);
 
-        string[] hanging = { "CAUTION", "NO HOPE", "NIGHTHAWKS", "LONG SHOT" };
+        string[] hanging = { "CAUTION", "NO HOPE", "CAMAANSTORES", "LONG SHOT" };
         float[] zPositions = { -8.5f, -3f, 2.5f, 8f };
 
         for (int i = 0; i < hanging.Length; i++)
@@ -486,9 +486,14 @@ public static class VirtualStoreBuilder
             Box(signs, "Sign Rod", new Vector3(x + 0.42f, 3.02f, z),
                 new Vector3(0.018f, 0.46f, 0.018f), materials.shelfMetal, false, false);
 
-            CreateWorldText(signs, "Sign Text Front", hanging[i], 0.17f, new Color(0.06f, 0.05f, 0.05f),
+            // The rebrand is two letters longer than the old sign name, so the
+            // long sign gets a slightly smaller cap height to stay inside its
+            // 1.15 m board instead of spilling over the frame.
+            float textHeight = hanging[i] == "CAMAANSTORES" ? 0.13f : 0.17f;
+
+            CreateWorldText(signs, "Sign Text Front", hanging[i], textHeight, new Color(0.06f, 0.05f, 0.05f),
                 new Vector3(x, 2.56f, z - 0.042f), Quaternion.identity);
-            CreateWorldText(signs, "Sign Text Back", hanging[i], 0.17f, new Color(0.06f, 0.05f, 0.05f),
+            CreateWorldText(signs, "Sign Text Back", hanging[i], textHeight, new Color(0.06f, 0.05f, 0.05f),
                 new Vector3(x, 2.56f, z + 0.042f), Quaternion.Euler(0f, 180f, 0f));
         }
 
@@ -854,7 +859,7 @@ public static class VirtualStoreBuilder
 
         switch (index)
         {
-            case 0: DrawNighthawks(pixels, width, height); break;
+            case 0: DrawCamaanSunset(pixels, width, height); break;
             case 1: DrawLongShot(pixels, width, height); break;
             case 2: DrawNoHope(pixels, width, height); break;
             case 3: DrawCaution(pixels, width, height); break;
@@ -869,7 +874,7 @@ public static class VirtualStoreBuilder
         return texture;
     }
 
-    static void DrawNighthawks(Color[] pixels, int width, int height)
+    static void DrawCamaanSunset(Color[] pixels, int width, int height)
     {
         for (int y = 0; y < height; y++)
         {

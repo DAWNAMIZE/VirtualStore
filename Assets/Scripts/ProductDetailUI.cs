@@ -42,6 +42,8 @@ public class ProductDetailUI : MonoBehaviour
     [SerializeField] RectTransform details;
 
     RectTransform detailsScrollRoot;
+    RectTransform detailsViewport;
+    RectTransform detailsContent;
     ScrollRect detailsScroll;
 
     [SerializeField] RectTransform genrePill;
@@ -92,14 +94,109 @@ public class ProductDetailUI : MonoBehaviour
             StoreUIScale.Apply(scaler);
         }
 
-        if (fromPrefab)
-            ApplyReadableTypography();
-
+        ApplyReadableTypography();
         EnsureDetailsScroll();
         BindPreviewTexture();
         EnsureAddToCart();
         if (root != null)
             root.gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// The product panel is authored as a prefab, so its labels keep the old
+    /// small sizes unless they are lifted at runtime. This applies the same
+    /// readable scale as the rest of the storefront, strengthens contrast and
+    /// makes every label bold.
+    /// </summary>
+    void ApplyReadableTypography()
+    {
+        if (root == null) return;
+
+        var labels = root.GetComponentsInChildren<Text>(true);
+        for (int i = 0; i < labels.Length; i++)
+        {
+            var label = labels[i];
+            if (label == null) continue;
+
+            label.fontSize = StoreUITheme.ReadableSize(label.fontSize);
+
+            if (label.fontStyle == FontStyle.Normal)
+                label.fontStyle = FontStyle.Bold;
+            else if (label.fontStyle == FontStyle.Italic)
+                label.fontStyle = FontStyle.BoldAndItalic;
+
+            Color color = label.color;
+            if (color.a < 0.82f)
+            {
+                color.a = 0.82f;
+                label.color = color;
+            }
+
+            label.lineSpacing = Mathf.Max(label.lineSpacing, 1.08f);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+        }
+
+        if (titleText != null)
+        {
+            titleText.resizeTextForBestFit = true;
+            titleText.resizeTextMinSize = 22;
+            titleText.resizeTextMaxSize = 36;
+        }
+
+        if (synopsisText != null)
+            synopsisText.lineSpacing = 1.18f;
+    }
+
+    /// <summary>
+    /// Wraps the prefab's authored detail column in a vertical ScrollRect so
+    /// larger type never gets clipped on a short phone or laptop window. The
+    /// add-to-cart button stays pinned below the scrolling area.
+    /// </summary>
+    void EnsureDetailsScroll()
+    {
+        if (details == null || detailsScroll != null) return;
+
+        detailsScrollRoot = details;
+
+        var hit = details.GetComponent<Image>();
+        if (hit == null)
+        {
+            hit = details.gameObject.AddComponent<Image>();
+            hit.sprite = null;
+            hit.color = new Color(0f, 0f, 0f, 0.001f);
+        }
+        hit.raycastTarget = true;
+
+        detailsViewport = CreateRect("Viewport", details);
+        Stretch(detailsViewport);
+        detailsViewport.gameObject.AddComponent<RectMask2D>();
+
+        detailsContent = CreateRect("Content", detailsViewport);
+        detailsContent.anchorMin = new Vector2(0f, 1f);
+        detailsContent.anchorMax = new Vector2(1f, 1f);
+        detailsContent.pivot = new Vector2(0.5f, 1f);
+        detailsContent.anchoredPosition = Vector2.zero;
+        detailsContent.sizeDelta = new Vector2(0f, 640f);
+
+        // Keep the pinned action button out of the scrolling content.
+        for (int i = details.childCount - 1; i >= 0; i--)
+        {
+            var child = details.GetChild(i) as RectTransform;
+            if (child == null) continue;
+            if (child == detailsViewport || child == addToCartRect) continue;
+            child.SetParent(detailsContent, false);
+        }
+
+        detailsScroll = details.gameObject.AddComponent<ScrollRect>();
+        detailsScroll.viewport = detailsViewport;
+        detailsScroll.content = detailsContent;
+        detailsScroll.horizontal = false;
+        detailsScroll.vertical = true;
+        detailsScroll.movementType = ScrollRect.MovementType.Clamped;
+        detailsScroll.inertia = true;
+        detailsScroll.decelerationRate = 0.12f;
+        detailsScroll.scrollSensitivity = 34f;
     }
 
     void BindPreviewTexture()
@@ -193,6 +290,9 @@ public class ProductDetailUI : MonoBehaviour
         panel.localScale = Vector3.one * 0.96f;
 
         Layout();
+
+        if (detailsScroll != null)
+            detailsScroll.verticalNormalizedPosition = 1f;
     }
 
     public void Close()
@@ -493,13 +593,13 @@ public class ProductDetailUI : MonoBehaviour
 
         if (portrait)
         {
-            panelWidth = Mathf.Min(size.x - 32f, 900f);
-            panelHeight = Mathf.Min(size.y - 40f, 1600f);
+            panelWidth = Mathf.Clamp(size.x - 20f, 280f, 900f);
+            panelHeight = Mathf.Clamp(size.y - 20f, 300f, 1600f);
         }
         else
         {
-            panelWidth = Mathf.Min(size.x - 56f, 1120f);
-            panelHeight = Mathf.Min(size.y - 56f, 640f);
+            panelWidth = Mathf.Clamp(size.x - 24f, 300f, 1120f);
+            panelHeight = Mathf.Clamp(size.y - 24f, 260f, 680f);
         }
 
         panel.anchoredPosition = Vector2.zero;
@@ -507,27 +607,28 @@ public class ProductDetailUI : MonoBehaviour
         panelBorder.anchoredPosition = Vector2.zero;
         panelBorder.sizeDelta = new Vector2(panelWidth + 6f, panelHeight + 6f);
 
-        float pad = portrait ? 22f : 30f;
+        float pad = portrait ? 18f : 26f;
 
         if (portrait)
         {
-            float previewHeight = Mathf.Round(panelHeight * 0.40f);
-            float top = 64f;
+            float previewHeight = Mathf.Clamp(Mathf.Round(panelHeight * 0.36f), 170f, 380f);
+            float top = 62f;
             SetTopLeft(previewFrame, pad, top, panelWidth - pad * 2f, previewHeight);
 
-            float detailsTop = top + previewHeight + 20f;
-            SetTopLeft(details, pad, detailsTop, panelWidth - pad * 2f, panelHeight - detailsTop - pad);
+            float detailsTop = top + previewHeight + 16f;
+            SetTopLeft(details, pad, detailsTop, panelWidth - pad * 2f,
+                Mathf.Max(140f, panelHeight - detailsTop - pad));
         }
         else
         {
-            float previewWidth = Mathf.Round((panelWidth - pad * 2f) * 0.42f);
+            float previewWidth = Mathf.Round((panelWidth - pad * 2f) * 0.40f);
             SetTopLeft(previewFrame, pad, pad, previewWidth, panelHeight - pad * 2f);
 
-            float detailsX = pad + previewWidth + 32f;
-            SetTopLeft(details, detailsX, pad, panelWidth - detailsX - pad - 56f, panelHeight - pad * 2f);
+            float detailsX = pad + previewWidth + 26f;
+            SetTopLeft(details, detailsX, pad, panelWidth - detailsX - pad - 46f, panelHeight - pad * 2f);
         }
 
-        SetTopLeft(closeRect, panelWidth - 62f, 16f, 46f, 46f);
+        SetTopLeft(closeRect, panelWidth - 58f, 12f, 44f, 44f);
 
         LayoutDetails(details.rect.width, details.rect.height);
     }
@@ -536,61 +637,71 @@ public class ProductDetailUI : MonoBehaviour
     {
         if (width < 10f || height < 10f) return;
 
-        float s = Mathf.Clamp(height / 520f, 0.8f, 1f);
+        // Keep the action button pinned and scroll everything above it. Larger
+        // body text makes a fixed column too tall for phones, so scrolling is
+        // the only way to keep every line readable without shrinking it again.
+        const float buttonBand = 62f;
+        float viewportHeight = Mathf.Max(48f, height - buttonBand);
 
-        genreText.fontSize = Mathf.RoundToInt(12f * s);
-        titleText.fontSize = Mathf.RoundToInt(32f * s);
-        metaText.fontSize = Mathf.RoundToInt(15f * s);
-        synopsisText.fontSize = Mathf.RoundToInt(15f * s);
-        priceText.fontSize = Mathf.RoundToInt(30f * s);
-        priceCaption.fontSize = Mathf.RoundToInt(11f * s);
-        stockText.fontSize = Mathf.RoundToInt(13f * s);
-        if (addToCartText != null) addToCartText.fontSize = Mathf.RoundToInt(15f * s);
-
-        for (int i = 0; i < specRows.Count; i++)
+        if (detailsViewport != null)
         {
-            specLabels[i].fontSize = Mathf.RoundToInt(12f * s);
-            specValues[i].fontSize = Mathf.RoundToInt(15f * s);
+            detailsViewport.anchorMin = Vector2.zero;
+            detailsViewport.anchorMax = Vector2.one;
+            detailsViewport.pivot = new Vector2(0.5f, 0.5f);
+            detailsViewport.offsetMin = new Vector2(0f, buttonBand);
+            detailsViewport.offsetMax = Vector2.zero;
         }
+
+        bool narrow = width < 430f;
+        float contentHeight = narrow ? 788f : 696f;
+
+        if (detailsContent != null)
+            detailsContent.sizeDelta = new Vector2(0f, contentHeight);
+
+        if (detailsScroll != null)
+            detailsScroll.vertical = contentHeight > viewportHeight + 0.5f;
 
         float y = 0f;
 
-        float pillHeight = 27f * s;
-        SetTopLeft(genrePill, 0f, y, Mathf.Min(170f * s, width), pillHeight);
-        y += pillHeight + 13f * s;
+        float pillHeight = 32f;
+        SetTopLeft(genrePill, 0f, y, Mathf.Min(180f, width), pillHeight);
+        y += pillHeight + 14f;
 
-        float titleHeight = 84f * s;
+        float titleHeight = narrow ? 126f : 98f;
         SetTopLeft(titleText.rectTransform, 0f, y, width, titleHeight);
-        y += titleHeight + 2f * s;
+        y += titleHeight + 4f;
 
-        float metaHeight = 22f * s;
+        float metaHeight = 28f;
         SetTopLeft(metaText.rectTransform, 0f, y, width, metaHeight);
-        y += metaHeight + 12f * s;
+        y += metaHeight + 12f;
 
-        SetTopLeft(divider, 0f, y, width, 1.5f);
-        y += 16f * s;
+        SetTopLeft(divider, 0f, y, width, 2f);
+        y += 16f;
 
-        float rowHeight = 31f * s;
-        float bottomBlock = 106f * s;
-        float synopsisHeight = height - y - rowHeight * specRows.Count - bottomBlock - 8f * s;
-        synopsisHeight = Mathf.Clamp(synopsisHeight, 40f * s, 160f * s);
-
+        float synopsisHeight = narrow ? 246f : 194f;
         SetTopLeft(synopsisText.rectTransform, 0f, y, width, synopsisHeight);
-        y += synopsisHeight + 12f * s;
+        y += synopsisHeight + 14f;
 
+        float rowHeight = 38f;
         for (int i = 0; i < specRows.Count; i++)
         {
             SetTopLeft(specRows[i], 0f, y, width, rowHeight);
             y += rowHeight;
         }
 
-        float priceY = Mathf.Max(y + 4f * s, height - 100f * s);
-        SetTopLeft(priceText.rectTransform, 0f, priceY, width * 0.36f, 40f * s);
-        SetTopLeft(priceCaption.rectTransform, width * 0.36f, priceY + 17f * s, width * 0.2f, 20f * s);
-        SetTopLeft(stockText.rectTransform, width * 0.5f, priceY + 11f * s, width * 0.5f, 20f * s);
+        y += 12f;
+        float priceY = Mathf.Max(y, contentHeight - 82f);
+        SetTopLeft(priceText.rectTransform, 0f, priceY, width * 0.55f, 44f);
+        SetTopLeft(priceCaption.rectTransform, 0f, priceY + 42f, width * 0.55f, 24f);
+        SetTopLeft(stockText.rectTransform, width * 0.42f, priceY + 8f, width * 0.58f, 26f);
 
         if (addToCartRect != null)
-            SetTopLeft(addToCartRect, 0f, height - 46f * s, width, 46f * s);
+        {
+            if (detailsContent != null && addToCartRect.parent == detailsContent)
+                addToCartRect.SetParent(details, false);
+
+            SetTopLeft(addToCartRect, 0f, height - 56f, width, 50f);
+        }
     }
 
     // ----------------------------------------------------------------- helpers

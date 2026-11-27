@@ -49,6 +49,9 @@ public class VirtualStoreHUD : MonoBehaviour
     Canvas canvas;
     RectTransform canvasRect;
     RectTransform joystickRoot;
+    RectTransform joystickOutline;
+    RectTransform joystickKnob;
+    RectTransform joystickCore;
     GameObject crosshairRoot;
     Image crosshairDot;
     Image crosshairRing;
@@ -319,27 +322,27 @@ public class VirtualStoreHUD : MonoBehaviour
         background.color = new Color(1f, 1f, 1f, 0.16f);
         background.raycastTarget = true;
 
-        var outlineRt = CreateRect("Outline", joystickRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(238f, 238f));
-        var outline = outlineRt.gameObject.AddComponent<Image>();
+        joystickOutline = CreateRect("Outline", joystickRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(238f, 238f));
+        var outline = joystickOutline.gameObject.AddComponent<Image>();
         outline.sprite = GetRingSprite();
         outline.color = new Color(1f, 1f, 1f, 0.38f);
         outline.raycastTarget = false;
 
-        var knobRt = CreateRect("Knob", joystickRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(116f, 116f));
-        var knob = knobRt.gameObject.AddComponent<Image>();
+        joystickKnob = CreateRect("Knob", joystickRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(116f, 116f));
+        var knob = joystickKnob.gameObject.AddComponent<Image>();
         knob.sprite = GetCircleSprite();
         knob.color = new Color(1f, 1f, 1f, 0.48f);
         knob.raycastTarget = false;
 
-        var innerRt = CreateRect("KnobCore", knobRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60f, 60f));
-        var inner = innerRt.gameObject.AddComponent<Image>();
+        joystickCore = CreateRect("KnobCore", joystickKnob, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(60f, 60f));
+        var inner = joystickCore.gameObject.AddComponent<Image>();
         inner.sprite = GetCircleSprite();
         inner.color = new Color(1f, 0.87f, 0.64f, 0.6f);
         inner.raycastTarget = false;
 
         Joystick = joystickRoot.gameObject.AddComponent<MobileJoystick>();
         Joystick.background = joystickRoot;
-        Joystick.knob = knobRt;
+        Joystick.knob = joystickKnob;
         Joystick.radius = 96f;
 
         joystickRoot.gameObject.SetActive(FirstPersonController.TouchCapable);
@@ -411,9 +414,10 @@ public class VirtualStoreHUD : MonoBehaviour
 
         if (promptRect != null)
         {
-            promptRect.sizeDelta = new Vector2(
-                Mathf.Min(660f, Mathf.Max(260f, size.x - 24f)),
-                compact ? 134f : 146f);
+            float promptWidth = Mathf.Min(660f,
+                Mathf.Max(260f, Mathf.Min(size.x - 24f, size.x * 0.66f)));
+            float promptHeight = Mathf.Clamp(size.y * 0.24f, 104f, 146f);
+            promptRect.sizeDelta = new Vector2(promptWidth, promptHeight);
             promptRect.anchoredPosition = new Vector2(0f, compact ? 24f : 46f);
         }
 
@@ -437,8 +441,9 @@ public class VirtualStoreHUD : MonoBehaviour
 
         if (brandText != null)
         {
-            brandText.fontSize = compact ? 14 : 18;
-            brandText.rectTransform.sizeDelta = new Vector2(Mathf.Max(200f, size.x - 40f), 30f);
+            brandText.text = compact ? "CAMAANSTORES" : "CAMAANSTORES  \u00B7  AISLE 03";
+            brandText.fontSize = compact ? (size.x < 360f ? 13 : 15) : 18;
+            brandText.rectTransform.sizeDelta = new Vector2(Mathf.Max(160f, size.x - 40f), 30f);
             brandText.rectTransform.anchoredPosition = new Vector2(compact ? 14f : 22f, compact ? -14f : -20f);
         }
 
@@ -453,7 +458,7 @@ public class VirtualStoreHUD : MonoBehaviour
 
         float total = titleHeight + gapTitle + subtitleHeight + gapSubtitle +
                       controlsHeight + gapControls + enterHeight;
-        float top = size.y * 0.5f + total * 0.5f;
+        float top = total * 0.5f;
 
         if (startTitle != null)
         {
@@ -492,8 +497,23 @@ public class VirtualStoreHUD : MonoBehaviour
 
         if (joystickRoot != null)
         {
-            joystickRoot.sizeDelta = new Vector2(compact ? 250f : 280f, compact ? 250f : 280f);
-            joystickRoot.anchoredPosition = new Vector2(compact ? 145f : 170f, compact ? 145f : 170f);
+            // The HUD now uses density-independent units, so a fixed 280-unit
+            // stick would swallow a phone screen. Size it from the short edge.
+            float shortEdge = Mathf.Min(size.x, size.y);
+            float stick = Mathf.Clamp(shortEdge * 0.38f, 132f, 280f);
+            float margin = Mathf.Clamp(shortEdge * 0.04f, 12f, 30f);
+
+            joystickRoot.sizeDelta = new Vector2(stick, stick);
+            joystickRoot.anchoredPosition = new Vector2(stick * 0.5f + margin, stick * 0.5f + margin);
+
+            if (joystickOutline != null)
+                joystickOutline.sizeDelta = new Vector2(stick * 0.85f, stick * 0.85f);
+            if (joystickKnob != null)
+                joystickKnob.sizeDelta = new Vector2(stick * 0.42f, stick * 0.42f);
+            if (joystickCore != null)
+                joystickCore.sizeDelta = new Vector2(stick * 0.22f, stick * 0.22f);
+            if (Joystick != null)
+                Joystick.radius = stick * 0.34f;
         }
     }
 

@@ -1,4 +1,4 @@
-# Virtual Store — Nighthawks Video, Aisle 03
+# CAMAANSTORES - Aisle 03
 
 A first-person, walkable late-night video rental store aisle built in **Unity 6 (URP)** and
 targeting **WebGL** for desktop and mobile browsers.
@@ -142,8 +142,8 @@ Assets/
 | Aisle width | 3.24 m between shelf fronts |
 | Floor tiles | 1.2 m black/white checker |
 | Shelf levels | 4 (0.42 / 0.88 / 1.34 / 1.80 m) |
-| Hanging signs | CAUTION, NO HOPE, NIGHTHAWKS, LONG SHOT |
-| Back wall | 5 posters + neon "NIGHTHAWKS VIDEO" |
+| Hanging signs | CAUTION, NO HOPE, CAMAANSTORES, LONG SHOT |
+| Back wall | 5 posters + neon "CAMAANSTORES" |
 | Ceiling lights | 5 warm point lights + 1 directional key |
 | Player start | `(0, 0.05, -12.6)`, facing down the aisle |
 
